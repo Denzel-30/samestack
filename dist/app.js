@@ -111,32 +111,33 @@ const ln=(a,b)=>'<line x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b
 function box(x,y,z,w,d,h,c){
  return poly([P(x,y+d,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x,y+d,z+h)],c+' l')+poly([P(x+w,y,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x+w,y,z+h)],c+' r')+poly([P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)],c+' t')
 }
-const sites=[[0,6],[3,6],[3,3],[6,3],[6,0],[9,0]],KEY=1,plate=[-1.6,-1.6,12.2,9.2];
+const GAP=3.4,sites=[[0,2],[1,2],[1,1],[2,1],[2,0],[3,0]].map(([x,y])=>[x*GAP,y*GAP]),KEY=1,plate=[-1.6,-1.6,13.4,10];
 const tangle=[[0,2],[0,3],[1,4],[2,5],[0,5],[1,3],[2,4],[1,5],[3,5],[0,4]];
-const decor=[['tree',-.8,-.8],['tree',1.6,-.4],['tree',9.6,3],['tree',9.8,6.4],['tree',5.6,6.8],['tree',-.8,2.6],
- ['cube',.2,.4,1.4,1.4,1.1],['cube',8,5.2,1.2,1.2,.6],['cube',9.8,-1.1,.8,.8,.4],['cube',2.6,7.4,.9,.6,.35]];
+const decor=[['tree',-.8,-.8],['tree',1.9,-.5],['tree',11,3.6],['tree',11,7.4],['tree',6.4,7.6],['tree',-.8,3.2],
+ ['cube',.2,.4,1.4,1.4,1.1],['cube',8.8,5.8,1.2,1.2,.6],['cube',11,-1.2,.8,.8,.4],['cube',2.8,7.6,.9,.6,.35]];
+const pinBase=j=>P(sites[j][0]-.75,sites[j][1]-.75,.12+KEY),pinTop=j=>P(sites[j][0]-.75,sites[j][1]-.75,.12+KEY+.95);
 const keyTop=j=>P(...sites[j],.12+KEY);
 function cityScene(i){
  const f=flows[i].steps,items=[];let roads='',grid='';
- for(const [k,x,y,w,d,h] of decor)items.push(k==='tree'?[x+y,'<g class="tree"><ellipse class="shade" cx="'+P(x,y)[0].toFixed(1)+'" cy="'+P(x,y)[1].toFixed(1)+'" rx="'+(.38*IC).toFixed(1)+'" ry="'+(.38*IS).toFixed(1)+'"/>'+ln(P(x,y),P(x,y,.45))+'<circle cx="'+P(x,y,.75)[0].toFixed(1)+'" cy="'+P(x,y,.75)[1].toFixed(1)+'" r="'+(.32*U).toFixed(1)+'"/></g>']:[x+w/2+y+d/2,'<g class="cube">'+box(x,y,0,w,d,h,'bk')+'</g>']);
- sites.forEach(([x,y],j)=>{const z=.12+KEY,o=P(x-.8,y-.8,z);
-  items.push([x+y+.4,'<g class="site" data-j="'+j+'">'+box(x-1,y-1,0,2,2,.12,'pad')+'<g class="key">'+box(x-.8,y-.8,.12,1.6,1.6,KEY,'tw')+
-   '<g transform="'+face(o,P(x+.2,y-.8,z),P(x-.8,y+.2,z))+'"><use href="#i-'+f[j][0]+'" class="logo" x=".45" y=".45" width=".7" height=".7"/></g>'+
-   '<ellipse class="ring" cx="'+P(x,y,z)[0].toFixed(1)+'" cy="'+P(x,y,z)[1].toFixed(1)+'" rx="'+(1.1*IC).toFixed(1)+'" ry="'+(1.1*IS).toFixed(1)+'"/></g></g>'])});
+ for(const [k,x,y,w,d,h] of decor)items.push(k==='tree'?[x+y,'<g class="tree" data-d="'+(x+y)+'"><ellipse class="shade" cx="'+P(x,y)[0].toFixed(1)+'" cy="'+P(x,y)[1].toFixed(1)+'" rx="'+(.38*IC).toFixed(1)+'" ry="'+(.38*IS).toFixed(1)+'"/>'+ln(P(x,y),P(x,y,.45))+'<circle cx="'+P(x,y,.75)[0].toFixed(1)+'" cy="'+P(x,y,.75)[1].toFixed(1)+'" r="'+(.32*U).toFixed(1)+'"/></g>']:[x+w/2+y+d/2,'<g class="cube" data-d="'+(x+w/2+y+d/2)+'">'+box(x,y,0,w,d,h,'bk')+'</g>']);
+ sites.forEach(([x,y],j)=>{const z=.12+KEY,o=P(x-.75,y-.75,z);
+  items.push([x+y+.4,'<g class="site" data-j="'+j+'" data-d="'+(x+y+.4)+'">'+box(x-.95,y-.95,0,1.9,1.9,.12,'pad')+'<g class="key">'+box(x-.75,y-.75,.12,1.5,1.5,KEY,'tw')+
+   '<g transform="'+face(o,P(x+.25,y-.75,z),P(x-.75,y+.25,z))+'"><use href="#i-'+f[j][0]+'" class="logo" x=".4" y=".4" width=".7" height=".7"/></g>'+
+   '<ellipse class="ring" cx="'+P(x,y,z)[0].toFixed(1)+'" cy="'+P(x,y,z)[1].toFixed(1)+'" rx="'+(1*IC).toFixed(1)+'" ry="'+(1*IS).toFixed(1)+'"/></g></g>'])});
  for(let j=1;j<sites.length;j++){const [a,b]=[sites[j-1],sites[j]],x0=Math.min(a[0],b[0])-.4,y0=Math.min(a[1],b[1])-.4,x1=Math.max(a[0],b[0])+.4,y1=Math.max(a[1],b[1])+.4;
   roads+=poly([P(x0,y0),P(x1,y0),P(x1,y1),P(x0,y1)],'road')}
  const route=pts(sites.map(p=>P(...p)));
  for(let k=1;k<plate[2];k++)grid+=ln(P(plate[0]+k,plate[1]),P(plate[0]+k,plate[1]+plate[3]));
  for(let k=1;k<plate[3];k++)grid+=ln(P(plate[0],plate[1]+k),P(plate[0]+plate[2],plate[1]+k));
  const arcs=tangle.map(([a,b])=>{const A=keyTop(a),B=keyTop(b),lift=46+Math.abs(b-a)*16;return '<path class="arc" pathLength="1" d="M'+A[0].toFixed(1)+' '+A[1].toFixed(1)+'Q'+((A[0]+B[0])/2).toFixed(1)+' '+(Math.min(A[1],B[1])-lift).toFixed(1)+' '+B[0].toFixed(1)+' '+B[1].toFixed(1)+'"/>'}).join('');
- const [l]=P(plate[0],plate[1]+plate[3]),[r]=P(plate[0]+plate[2],plate[1]),t=Math.min(P(plate[0],plate[1])[1],...sites.map((_,j)=>keyTop(j)[1]-100))-8,b=P(plate[0]+plate[2],plate[1]+plate[3],-.5)[1]+16;
+ const [l]=P(plate[0],plate[1]+plate[3]),[r]=P(plate[0]+plate[2],plate[1]),t=Math.min(P(plate[0],plate[1])[1],...sites.map((_,j)=>pinTop(j)[1]-52))-8,b=P(plate[0]+plate[2],plate[1]+plate[3],-.5)[1]+16;
  const vb=[l-12,t,r-l+24,b-t];
  const pct=p=>'left:'+((p[0]-vb[0])/vb[2]*100).toFixed(2)+'%;top:'+((p[1]-vb[1])/vb[3]*100).toFixed(2)+'%';
  const svg='<div class="board"><svg viewBox="'+vb.map(n=>n.toFixed(1)).join(' ')+'" aria-hidden="true"><g class="world">'+
   box(plate[0],plate[1],-.5,plate[2],plate[3],.5,'plate')+'<g class="gridlines">'+grid+'</g><g class="roads">'+roads+'<polyline class="dash" points="'+route+'"/><polyline class="sig" pathLength="1" points="'+route+'"/></g>'+
-  items.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('')+'<g class="packet">'+box(-.24,-.24,0,.48,.48,.36,'pk')+'</g><g class="arcs">'+arcs+'</g></g></svg>'+
-  '<div class="bubble" style="'+pct(keyTop(0))+'"></div></div>';
- const tags=f.map(([ic,app,action,,out],j)=>'<li class="tag" data-at="'+pct(keyTop(j))+'"><i>'+icon(ic)+'</i><div><small>0'+(j+1)+' · '+app+'</small><strong>'+action+'</strong></div><span class="out">'+out+'</span></li>').join('');
+  items.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('')+'<g class="packet"><g class="pkbody">'+box(-.28,-.28,0,.56,.56,.42,'pk')+'</g></g><g class="pin"><line class="stem"/><circle class="pindot" r="3.5"/></g><g class="arcs">'+arcs+'</g></g></svg>'+
+  '<div class="bubble"></div></div>';
+ const tags=f.map(([ic,app,action,,out],j)=>'<li class="tag" data-at="'+pct(pinTop(j))+'"><i>'+icon(ic)+'</i><div><small>0'+(j+1)+' · '+app+'</small><strong>'+action+'</strong></div><span class="out">'+out+'</span></li>').join('');
  return svg+'<ol class="tags">'+tags+'</ol>'
 }
 // The demo cycles through all three workflows while it is on screen.
@@ -145,22 +146,38 @@ function step(j){
  const tags=city.querySelectorAll('.tag');city.querySelector('.site[data-j="'+j+'"]').classList.add('done');
  tags.forEach((t,k)=>{t.classList.toggle('on',k===j);if(k<=j)t.classList.add('done')});
  log.textContent=flows[current].steps[j][3];count.textContent='0'+(j+1)+' / 06';
- const b=city.querySelector('.bubble');b.textContent=flows[current].steps[j][4];b.setAttribute('style',tags[j].dataset.at);
+ const b=city.querySelector('.bubble'),[r0,r1]=pinBase(j),[t0,t1]=pinTop(j);b.textContent=flows[current].steps[j][4];b.setAttribute('style',tags[j].dataset.at);
+ city.querySelector('.stem').setAttribute('x1',r0);city.querySelector('.stem').setAttribute('y1',r1);city.querySelector('.stem').setAttribute('x2',t0);city.querySelector('.stem').setAttribute('y2',t1);
+ city.querySelector('.pindot').setAttribute('cx',r0);city.querySelector('.pindot').setAttribute('cy',r1);
 }
-const along=t=>{const n=sites.length-1,s=Math.min(n-1e-6,t*n),k=Math.floor(s),u=s-k,[a,b]=[sites[k],sites[k+1]];return P(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u)};
-function choose(i){
- tl?.kill();amb?.revert();current=i;
+// Packet rides segment k from one pad edge to the next, re-slotted in paint order so nearer keys hide it.
+function placePacket(pk,k,u){
+ const [a,b]=[sites[k],sites[k+1]],f=(.98+u*(GAP-1.96))/GAP,x=a[0]+(b[0]-a[0])*f,y=a[1]+(b[1]-a[1])*f,[sx,sy]=P(x,y);
+ gsap.set(pk,{x:sx,y:sy-Math.sin(u*Math.PI)*3});
+ const after=[...pk.parentNode.querySelectorAll(':scope>[data-d]')].find(n=>+n.dataset.d>x+y+.25)||pk.parentNode.querySelector('.pin');
+ if(pk.nextSibling!==after)pk.parentNode.insertBefore(pk,after);
+}
+let chooseId=0;
+function choose(i,instant){
+ const id=++chooseId,world=city.querySelector('.world');tl?.kill();
  choices.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
- $('#saved').innerHTML='<span>By hand ~'+flows[i].manual+' · '+flows[i].hops+' copy-pastes</span><span>Automated in seconds</span>';
+ if(world&&!instant&&!quiet){amb?.revert();gsap.to(city.querySelectorAll('.world,.bubble'),{autoAlpha:0,y:18,duration:.32,ease:'power2.in'});gsap.to(city.querySelectorAll('.tag'),{autoAlpha:0,x:-10,duration:.25,stagger:.02});gsap.delayedCall(.36,()=>id===chooseId&&build(i));return}
+ build(i)
+}
+function build(i){
+ amb?.revert();current=i;
+ $('#saved').innerHTML='<span>By hand ~'+flows[i].manual+'</span><span>'+flows[i].hops+' copy-pastes</span><span>Automated in seconds</span>';
  city.innerHTML=cityScene(i);run.hidden=quiet;
- const $c=s=>city.querySelectorAll(s),sig=city.querySelector('.sig'),pk=city.querySelector('.packet'),bubble=city.querySelector('.bubble');
+ const $c=s=>city.querySelectorAll(s),sig=city.querySelector('.sig'),pk=city.querySelector('.packet'),bubble=city.querySelector('.bubble'),pin=city.querySelector('.pin'),body=city.querySelector('.pkbody');
+ const keyOf=j=>city.querySelector('.site[data-j="'+j+'"] .key'),keys=sites.map((_,j)=>keyOf(j));
  gsap.set(pk,{autoAlpha:0});gsap.set(track,{scaleX:0});
- if(quiet){sites.forEach((_,j)=>step(j));$c('.tag').forEach(t=>t.classList.remove('on'));gsap.set(sig,{strokeDashoffset:0});gsap.set($c('.arc'),{autoAlpha:0});gsap.set(bubble,{autoAlpha:0});gsap.set(track,{scaleX:1});return}
+ if(quiet){sites.forEach((_,j)=>step(j));$c('.tag').forEach(t=>t.classList.remove('on'));gsap.set(sig,{strokeDashoffset:0});gsap.set($c('.arc'),{autoAlpha:0});gsap.set([bubble,pin],{autoAlpha:0});gsap.set(track,{scaleX:1});return}
  log.textContent='Waiting for a trigger…';count.textContent='00 / 06';
- gsap.set($c('.arc'),{strokeDashoffset:1});gsap.set(city.querySelector('.roads'),{autoAlpha:.15});gsap.set(bubble,{autoAlpha:0});
+ gsap.set($c('.arc'),{strokeDashoffset:1});gsap.set(city.querySelector('.roads'),{autoAlpha:.15});gsap.set([bubble,pin],{autoAlpha:0});
  amb=gsap.context(()=>{
-  gsap.from($c('.key'),{y:-40,autoAlpha:0,duration:.7,ease:'bounce.out',stagger:.07});
-  gsap.from($c('.tree,.cube'),{scale:0,transformOrigin:'50% 100%',duration:.5,ease:'back.out(2)',stagger:.03,delay:.2});
+  gsap.from(city.querySelector('.world'),{y:24,autoAlpha:0,duration:.6,ease:'power3.out'});
+  gsap.from(keys,{y:-46,autoAlpha:0,duration:.75,ease:'bounce.out',stagger:.08,delay:.15});
+  gsap.from($c('.tree,.cube'),{scale:0,transformOrigin:'50% 100%',duration:.5,ease:'back.out(2)',stagger:.03,delay:.35});
   gsap.from($c('.tag'),{autoAlpha:0,x:14,duration:.45,stagger:.05,ease:'power2.out'});
   gsap.to(city.querySelector('.world'),{y:-5,duration:3.4,ease:'sine.inOut',repeat:-1,yoyo:true});
  });
@@ -168,19 +185,29 @@ function choose(i){
  tl=gsap.timeline({paused:true,onComplete:()=>choose((i+1)%3)})
   .call(()=>{log.textContent='By hand: '+flows[i].hops+' copy-pastes between 6 apps.'},null,.9)
   .to($c('.arc'),{strokeDashoffset:0,duration:.6,ease:'power1.inOut',stagger:.09},.9)
-  .to($c('.arc'),{autoAlpha:0,y:-10,duration:.45,stagger:.03,ease:'power2.in'},'+=.9')
+  .to(keys,{x:'random(-2,2)',duration:.06,repeat:5,yoyo:true,ease:'none'},'-=.5').set(keys,{x:0})
+  .to($c('.arc'),{strokeDashoffset:-1,duration:.55,stagger:.04,ease:'power2.in'},'+=.6').set($c('.arc'),{autoAlpha:0})
   .call(()=>{log.textContent='SameStack turns it into one route.'})
   .to(city.querySelector('.roads'),{autoAlpha:1,duration:.5},'<');
  sites.forEach((_,j)=>{
-  const site=city.querySelector('.site[data-j="'+j+'"]'),key=site.querySelector('.key'),ring=site.querySelector('.ring');
-  tl.call(()=>step(j),null,j?'>':'+=.3').fromTo(bubble,{autoAlpha:0,y:8},{autoAlpha:1,y:0,duration:.3},'<')
-   .fromTo(key,{y:0},{y:-6,duration:.16,yoyo:true,repeat:1,ease:'power2.out'},'<')
-   .fromTo(ring,{scale:.4,opacity:.9,transformOrigin:'50% 50%'},{scale:1.7,opacity:0,duration:.8,ease:'power2.out'},'<');
-  if(j<sites.length-1){const o={t:j/5};
-   tl.set(pk,{autoAlpha:1},'<+.35').to(o,{t:(j+1)/5,duration:.85,ease:'power1.inOut',onUpdate:()=>{const [x,y]=along(o.t);gsap.set(pk,{x,y})}},'<')
-    .to(sig,{strokeDashoffset:1-(j+1)/5,duration:.85,ease:'power1.inOut'},'<').set(pk,{autoAlpha:0})}
+  const key=keys[j],ring=key.querySelector('.ring');
+  // Keycap press: down, light up, spring back; then the pin and data bubble pop.
+  tl.to(key,{y:5,duration:.12,ease:'power2.in'},j?'>':'+=.3').call(()=>step(j)).to(key,{y:0,duration:.5,ease:'elastic.out(1,.45)'})
+   .fromTo(ring,{scale:.4,opacity:.9,transformOrigin:'50% 50%'},{scale:1.8,opacity:0,duration:.8,ease:'power2.out'},'<')
+   .fromTo(pin,{autoAlpha:0},{autoAlpha:1,duration:.2},'<')
+   .fromTo(bubble,{autoAlpha:0,scale:.7,y:6},{autoAlpha:1,scale:1,y:0,duration:.35,ease:'back.out(2.2)'},'<');
+  if(j<sites.length-1){const o={u:0};
+   tl.call(()=>placePacket(pk,j,0),null,'-=.15').set(pk,{autoAlpha:1},'<').fromTo(body,{scale:0,transformOrigin:'50% 100%'},{scale:1,duration:.2,ease:'back.out(3)'},'<')
+    .to(o,{u:1,duration:.8,ease:'power1.inOut',onUpdate:()=>placePacket(pk,j,o.u)},'<')
+    .to(sig,{strokeDashoffset:1-(j+1)/5,duration:.8,ease:'power1.inOut'},'<')
+    .to(body,{scale:0,duration:.15,ease:'power2.in'},'-=.12').set(pk,{autoAlpha:0})}
  });
- tl.call(()=>$c('.tag').forEach(t=>t.classList.remove('on'))).to(bubble,{autoAlpha:0,duration:.3},'+=1.4').to({},{duration:1.2});
+ // Finale: a wave across the keys and a glow along the route.
+ tl.call(()=>{$c('.tag').forEach(t=>t.classList.remove('on'));log.textContent='Done. 6 apps, one flow, no copy-paste.'},null,'+=.5')
+  .to([bubble,pin],{autoAlpha:0,duration:.25},'<')
+  .to(keys,{y:-8,duration:.22,yoyo:true,repeat:1,ease:'sine.inOut',stagger:.07},'<')
+  .fromTo(sig,{opacity:1},{opacity:.45,duration:.3,yoyo:true,repeat:3},'<')
+  .to({},{duration:1.6});
  tl.fromTo(track,{scaleX:0},{scaleX:1,ease:'none',duration:tl.duration()},0);
  sync()
 }
@@ -191,8 +218,8 @@ function sync(){
 choices.forEach((b,i)=>b.onclick=()=>choose(i));
 run.onclick=()=>{demoPaused=!demoPaused;sync()};
 new IntersectionObserver(([e])=>{demoSeen=e.isIntersecting;sync()},{threshold:.35}).observe($('.console'));
-choose(0);
-$('.watch').onclick=()=>{demoPaused=false;setTimeout(()=>choose(current),550)};
+choose(0,true);
+$('.watch').onclick=()=>{demoPaused=false;setTimeout(()=>choose(current,true),550)};
 all('details').forEach(d=>d.addEventListener('toggle',()=>{
  if(d.open&&!quiet)Motion.animate(d.querySelector('p'),{opacity:[0,1],y:[-7,0]},{duration:.32})
 }));
@@ -227,7 +254,7 @@ function setup(){
  animations?.revert();
  document.documentElement.classList.toggle('quiet',quiet);window.motionOff=quiet;
  if(active>=0)startLoop(active,.4);
- choose(current);
+ choose(current,true);
  $('#motion').innerHTML=icon(quiet?'play':'pause');$('#motion').setAttribute('aria-label',quiet?'Enable animations':'Pause animations');
  sparks.hidden=quiet;
  resetFlight();
