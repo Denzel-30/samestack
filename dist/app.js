@@ -19,18 +19,63 @@ gsap.registerPlugin(ScrollTrigger);
 let quiet=matchMedia('(prefers-reduced-motion:reduce)').matches, active=-1;
 const desktop=matchMedia('(min-width:781px) and (min-height:561px)');
 const serviceRows=all('.services article'),stackArea=$('#services'),pin=$('.stage');
-// One panel per service. Switching cross-fades the panels and staggers the new one's rows in.
-const flow=$('.flow'),panes=all('.pane'),stops=[.17,.5,.83];
+// One panel per service. Switching cross-fades the panels, staggers the new one's rows in,
+// resizes the frame to fit, then plays that panel's looping demo.
+const flow=$('.flow'),paneBox=$('.panes'),panes=all('.pane'),stops=[.17,.5,.83];
+const inPane=(i,sel)=>[...panes[i].querySelectorAll(sel)];
+const loops=[
+ // 01: each source drops a request into the queue.
+ ()=>{const chips=inPane(0,'.inbox span'),rows=inPane(0,'.queue li'),n=panes[0].querySelector('.count');
+  const tl=gsap.timeline({repeat:-1,repeatDelay:.4}).set(rows,{autoAlpha:0,y:-14}).call(()=>n.textContent=0);
+  rows.forEach((r,k)=>tl.call(()=>chips[k].classList.add('hit'),null,'+=.35').call(()=>n.textContent=k+1,null,'+=.25')
+   .to(r,{autoAlpha:1,y:0,duration:.55,ease:'power3.out'},'<').call(()=>chips[k].classList.remove('hit'),null,'+=.3'));
+  return tl.to(rows,{autoAlpha:0,y:10,duration:.4,stagger:.06,ease:'power2.in'},'+=2.2')},
+ // 02: the trigger fires and each step completes in order.
+ ()=>{const trig=panes[1].querySelector('.trigger'),steps=inPane(1,'.chain li'),ticks=inPane(1,'.chain i');
+  const tl=gsap.timeline({repeat:-1,repeatDelay:.3}).set(ticks,{scale:0}).call(()=>steps.forEach(x=>x.classList.remove('run')))
+   .call(()=>trig.classList.add('hit'),null,'+=.3').call(()=>trig.classList.remove('hit'),null,'+=.6');
+  steps.forEach((x,k)=>tl.call(()=>{steps.forEach(y=>y.classList.toggle('run',y===x))},null,'+=.15').to(ticks[k],{scale:1,duration:.4,ease:'back.out(2.6)'},'+=.35'));
+  return tl.call(()=>steps[3].classList.remove('run'),null,'+=.6').to(ticks,{scale:0,duration:.25,stagger:.05},'+=1.6')},
+ // 03: a manager clicks Approve on the custom screen.
+ ()=>{const main=panes[2].querySelector('.main'),cur=main.querySelector('.cursor'),req=main.querySelector('.req'),btn=req.querySelector('.ok'),n=panes[2].querySelector('.count');
+  const at=()=>({x:btn.offsetLeft+btn.offsetWidth*.6,y:btn.offsetTop+btn.offsetHeight*.55});
+  return gsap.timeline({repeat:-1,repeatDelay:.3}).call(()=>{req.classList.remove('done');n.textContent=2})
+   .set(cur,{x:()=>main.offsetWidth*.35,y:()=>main.offsetHeight+10,autoAlpha:0})
+   .to(cur,{autoAlpha:1,duration:.3},'+=.4').to(cur,{x:()=>at().x,y:()=>at().y,duration:1.1,ease:'power2.inOut'})
+   .to(btn,{scale:.93,duration:.12}).to(cur,{scale:.85,duration:.12},'<').call(()=>{req.classList.add('done');n.textContent=1})
+   .to([btn,cur],{scale:1,duration:.3,ease:'back.out(3)'})
+   .to(cur,{autoAlpha:0,x:'+=40',y:'+=30',duration:.5},'+=.5').to({}, {duration:2})},
+];
+let loop,wait,inView=true;
+// Stop any demo and put every panel back in its finished state.
+function resetDemos(){
+ loop?.kill();wait?.kill();loop=wait=null;
+ flow.querySelectorAll('.queue li,.cursor,.chain i,.btns .ok').forEach(x=>gsap.set(x,{clearProps:'all'}));
+ flow.querySelectorAll('.hit,.run,.done').forEach(x=>x.classList.remove('hit','run','done'));
+ flow.querySelectorAll('.count').forEach((x,k)=>x.textContent=k?2:3);
+}
+function startLoop(i,delay){
+ resetDemos();
+ if(quiet)return;
+ const tl=loop=loops[i]().pause();
+ wait=gsap.delayedCall(delay,()=>inView&&tl.play());
+}
+new IntersectionObserver(([e])=>{inView=e.isIntersecting;if(loop&&!wait?.isActive())inView?loop.play():loop.pause()}).observe(flow);
+function fitPanes(i,t){gsap.to(paneBox,{height:panes[i].offsetHeight,duration:t,ease:'power3.inOut',overwrite:true})}
+new ResizeObserver(()=>active>=0&&fitPanes(active,0)).observe(flow);
 function showPane(i,prev){
  const next=panes[i],old=panes[prev];
  panes.forEach(p=>p.classList.toggle('on',p===next||p===old));
  gsap.killTweensOf([...panes,...flow.querySelectorAll('.it')]);
  panes.forEach(p=>{if(p!==next&&p!==old)gsap.set(p,{autoAlpha:0})});
- if(quiet||!window.initialized||!old){panes.forEach(p=>{p.classList.toggle('on',p===next);gsap.set(p,{autoAlpha:p===next?1:0,y:0})});gsap.set(flow.querySelectorAll('.it'),{clearProps:'all'});return}
+ resetDemos();
+ if(quiet||!window.initialized||!old){panes.forEach(p=>{p.classList.toggle('on',p===next);gsap.set(p,{autoAlpha:p===next?1:0,y:0})});gsap.set(flow.querySelectorAll('.it'),{clearProps:'all'});fitPanes(i,0);startLoop(i,.6);return}
  const dir=i>prev?1:-1;
  gsap.to(old,{autoAlpha:0,y:-18*dir,duration:.35,ease:'power2.in',onComplete:()=>old.classList.remove('on')});
+ fitPanes(i,.55);
  gsap.fromTo(next,{autoAlpha:0,y:22*dir},{autoAlpha:1,y:0,duration:.55,delay:.2,ease:'power3.out'});
  gsap.fromTo(next.querySelectorAll('.it'),{opacity:0,y:14},{opacity:1,y:0,duration:.5,delay:.3,stagger:.08,ease:'power3.out'});
+ startLoop(i,1.1);
 }
 function selectLayer(i){
  if(active===i)return;
@@ -110,6 +155,7 @@ let animations;
 function setup(){
  animations?.revert();
  document.documentElement.classList.toggle('quiet',quiet);window.motionOff=quiet;
+ if(active>=0)startLoop(active,.4);
  $('#motion').innerHTML=icon(quiet?'play':'pause');$('#motion').setAttribute('aria-label',quiet?'Enable animations':'Pause animations');
  sparks.hidden=quiet;
  resetFlight();

@@ -76,7 +76,7 @@ function renderFlight(){
  aura.style.opacity=(1-easeRange(t,.04,.57))*.96;
  dust.style.opacity=1-easeRange(t,0,.48);
  copy.style.opacity=lead;copy.style.transform='translate3d(0,'+((small?28:-58)*(1-lead))+'px,0)';
- copy.inert=lead<.07;
+ copy.querySelector('.actions').inert=lead<.07; // keep the h1 readable to screen readers
  controls.style.opacity=1-easeRange(t,.01,.205);controls.inert=t>.19;
  drawWake(t,pose)
 }

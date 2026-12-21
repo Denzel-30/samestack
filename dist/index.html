@@ -104,7 +104,7 @@
 <div class="grid"></div>
 <div class="panes">
 <div class="pane" id="p0" role="img" aria-label="Example: an email, a scanned paper form and a chat message become one request queue. Each request shows an owner, a due date and a next step.">
- <div class="panehead"><span>Request queue</span><span class="live">3 new today</span></div>
+ <div class="panehead"><span>Request queue</span><span class="live"><b class="count">3</b> new today</span></div>
  <div class="inbox it"><span><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg> Email</span><span><svg class="icon" aria-hidden="true"><use href="#i-file-text"/></svg> Paper form</span><span><svg class="icon" aria-hidden="true"><use href="#i-slack"/></svg> Chat</span></div>
  <div class="into it"><svg class="icon" aria-hidden="true"><use href="#i-arrow-down"/></svg>All land in one queue</div>
  <ul class="queue">
@@ -127,10 +127,11 @@
  <div class="app it">
   <div class="bar"><i></i><i></i><i></i><span>approvals · built for Northline</span></div>
   <div class="appbody">
-   <div class="side"><span class="cur"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Approvals <b>2</b></span><span><svg class="icon" aria-hidden="true"><use href="#i-user-check"/></svg> Client portal</span><span><svg class="icon" aria-hidden="true"><use href="#i-layers-3"/></svg> Dashboard</span></div>
+   <div class="side"><span class="cur"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Approvals <b class="count">2</b></span><span><svg class="icon" aria-hidden="true"><use href="#i-user-check"/></svg> Client portal</span><span><svg class="icon" aria-hidden="true"><use href="#i-layers-3"/></svg> Dashboard</span></div>
    <div class="main">
-    <div class="req it"><small>Waiting on you</small><b>Invoice approvals · Northline</b><dl><div><dt>Amount</dt><dd>$12,000</dd></div><div><dt>From</dt><dd>Maya, Sales</dd></div><div><dt>Rule</dt><dd>Over $10k</dd></div></dl>
-     <div class="btns"><u>Reject</u><u class="ok"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Approve</u></div></div>
+    <div class="req it"><small><span class="wait">Waiting on you</span><span class="yes">Approved just now</span></small><b>Invoice approvals · Northline</b><dl><div><dt>Amount</dt><dd>$12,000</dd></div><div><dt>From</dt><dd>Maya, Sales</dd></div><div><dt>Rule</dt><dd>Over $10k</dd></div></dl>
+     <div class="btns"><u>Reject</u><u class="ok"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span class="wait">Approve</span><span class="yes">Approved</span></u></div></div>
+    <svg class="cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l16 9.5-7 1.6-3.6 6.9z"/></svg>
     <div class="row it"><span>Software renewal · $3,400</span><em>Auto-approved</em></div>
    </div>
   </div>

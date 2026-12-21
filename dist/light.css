@@ -60,12 +60,14 @@ dialog::backdrop{background:color-mix(in srgb,var(--ink) 56%,transparent)}
 #portrait canvas{position:absolute;top:-8.30078125%;left:0;width:100%;height:150%;pointer-events:none}
 
 /* Services: one panel per service, each a concrete example of that service. */
+html{--hot-ink:color-mix(in srgb,var(--hot) 65%,var(--ink))} /* 4.95:1 on ivory; brand orange itself is 2.78:1 */
+@media(min-width:781px){.stage{grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:clamp(40px,5vw,96px)}}
 .servicelead{margin-top:18px;max-width:30em}
 .services button b{font:400 12px/1 Mono,monospace;letter-spacing:.08em;color:var(--dim);margin-right:-6px}
 .flow{position:relative;isolation:isolate;margin:0;padding:clamp(20px,2.4vw,34px) clamp(18px,2.4vw,34px) 64px;border:1px solid var(--line);border-radius:24px;background:radial-gradient(ellipse at 70% 15%,var(--tint),transparent 70%),var(--paper);box-shadow:0 18px 50px var(--shadow)}
 .flow .grid{border-radius:inherit}
-.panes{display:grid}
-.pane{grid-area:1/1;display:flex;flex-direction:column;gap:14px;visibility:hidden}
+.panes{display:grid;align-items:start}
+.pane{grid-area:1/1;align-self:start;display:flex;flex-direction:column;gap:14px;visibility:hidden}
 .pane.on{visibility:visible}
 .panehead{display:flex;justify-content:space-between;align-items:center;font:400 11px/1.5 Mono,monospace;text-transform:uppercase;letter-spacing:.1em;color:var(--dim)}
 .live{display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:12px}
@@ -82,7 +84,7 @@ dialog::backdrop{background:color-mix(in srgb,var(--ink) 56%,transparent)}
 .trigger,.chain li{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
 .trigger{background:var(--ink);color:var(--paper);border-color:var(--ink)}.trigger .icon{color:var(--teal)}
 .trigger span,.chain span{display:block;font-size:13px;color:var(--dim)}.trigger span{color:color-mix(in srgb,var(--paper) 70%,transparent)}
-.trigger u{margin-left:auto;text-decoration:none;font:400 10px/1 Mono,monospace;text-transform:uppercase;letter-spacing:.1em;padding:5px 8px;border-radius:6px;background:var(--hot);color:var(--paper)}
+.trigger u{margin-left:auto;text-decoration:none;font:400 10px/1 Mono,monospace;text-transform:uppercase;letter-spacing:.1em;padding:5px 8px;border-radius:6px;background:var(--hot-ink);color:var(--paper)}
 .chain{position:relative;padding-left:22px}
 .chain:before{content:"";position:absolute;left:8px;top:-8px;bottom:22px;width:2px;background:repeating-linear-gradient(to bottom,var(--depth) 0 4px,transparent 4px 8px)}
 .chain li{position:relative}
@@ -95,10 +97,10 @@ dialog::backdrop{background:color-mix(in srgb,var(--ink) 56%,transparent)}
 .side{display:grid;align-content:start;gap:4px;padding:12px;border-right:1px solid var(--line);font-size:13px;color:var(--dim)}
 .side span{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;white-space:nowrap}
 .side .cur{background:var(--ink);color:var(--paper)}.side .cur .icon{color:var(--teal)}
-.side b{margin-left:auto;padding:0 6px;border-radius:99px;background:var(--hot);color:var(--paper);font-size:11px}
+.side b{margin-left:auto;padding:0 6px;border-radius:99px;background:var(--hot-ink);color:var(--paper);font-size:11px}
 .main{display:grid;gap:10px;padding:14px}
 .req{padding:14px;border:1px solid color-mix(in srgb,var(--hot) 45%,transparent);border-radius:12px}
-.req small{color:var(--hot)}.req b{display:block;margin:4px 0 10px}
+.req small{color:var(--hot-ink)}.req b{display:block;margin:4px 0 10px}
 .req dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}.req dd{margin:2px 0 0;font-size:14px;font-weight:500}
 .btns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 .btns u{display:inline-flex;align-items:center;gap:6px;text-decoration:none;padding:8px 14px;border-radius:8px;border:1px solid var(--depth);font-size:13px;font-weight:560}
@@ -110,7 +112,21 @@ dialog::backdrop{background:color-mix(in srgb,var(--ink) 56%,transparent)}
 @media(max-width:780px){
  .flow{order:4;margin-top:22px;padding:18px 14px 58px;border-radius:20px}
  .queue li{grid-template-columns:1fr 1fr 1fr;font-size:13px}
- .appbody{grid-template-columns:1fr}.side{grid-auto-flow:column;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px}
+ .appbody{grid-template-columns:1fr}.side{display:flex;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line);padding:8px}
  .req dl{grid-template-columns:1fr 1fr}
  .servicelead{font-size:16px}
 }
+/* Looping demo states (toggled by app.js). Colours keep 4.5:1 text contrast. */
+.inbox span,.chain li,.req,.btns .ok,.trigger{transition:background-color .35s,border-color .35s,box-shadow .35s,color .35s}
+.inbox span.hit{border-style:solid;border-color:var(--teal);background:var(--tint);box-shadow:0 0 0 4px var(--mist)}
+.trigger.hit{box-shadow:0 0 0 5px var(--mist)}
+.chain li.run{border-color:var(--teal);box-shadow:0 0 0 3px var(--mist)}
+.chain li.run:before{background:var(--teal)}
+.chain i{transform-origin:center}
+.req .yes,.btns .yes{display:none}
+.req.done{border-color:var(--teal);box-shadow:0 0 0 3px var(--mist)}
+.req.done .wait,.req.done .btns .wait{display:none}.req.done .yes,.req.done .btns .yes{display:inline}
+.req.done small{color:var(--cyan)}
+.req.done .btns .ok{background:var(--ink);border-color:var(--ink);color:var(--paper)}.req.done .btns .ok .icon{color:var(--teal)}
+.main{position:relative}
+.cursor{position:absolute;left:0;top:0;width:22px;height:22px;fill:var(--ink);stroke:var(--paper);stroke-width:1.5;filter:drop-shadow(0 3px 6px var(--shadow));opacity:0;pointer-events:none;z-index:2}
