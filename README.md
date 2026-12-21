@@ -19,6 +19,8 @@ Live at https://samestack.denzelescoto30.workers.dev (Cloudflare Workers, static
 npx wrangler deploy
 ```
 
+Before deploying CSS or JS changes, bump the `?v=` number on the `<link>` and `<script>` tags in `dist/index.html` so phones don't mix cached old files with new ones.
+
 ## What's in `dist/`
 
 | File | Role |
