@@ -35,18 +35,18 @@ const loops=[
    times=rows.map(r=>parseFloat(r.querySelector('time').textContent.slice(1))),t={v:0},show=()=>{clock.textContent=t.v.toFixed(1)+' s';gsap.set(fast,{scaleX:t.v/times[3]})};
   const tl=gsap.timeline({repeat:-1,repeatDelay:.2}).set(ticks,{scale:0}).set(fill,{scaleX:0}).set(baton,{left:at(0),autoAlpha:0,scale:.4}).set(t,{v:0,onComplete:show})
    .call(()=>{nodes.concat(rows).forEach(x=>{x.classList.remove('hit');x.classList.add('wait')});show()})
-   .fromTo(texts,{opacity:0},{opacity:1,duration:.3})
+   .set(texts,{clipPath:'inset(0 0% 0 0)'})
    .call(()=>trig.classList.add('hit'),null,'+=.2').to(baton,{autoAlpha:1,scale:1,duration:.35,ease:'back.out(2)'},'+=.25').call(()=>trig.classList.remove('hit'),null,'<');
   nodes.forEach((x,k)=>{
    const d=k?.6:.3;
    if(k)tl.to(baton,{left:at(k),duration:d,ease:'power2.inOut'},'+=.3').to(fill,{scaleX:k/3,duration:d,ease:'power2.inOut'},'<');
    tl.to(t,{v:times[k],duration:d,ease:'none',onUpdate:show},'<')
     .call(()=>{nodes.forEach(y=>y.classList.toggle('hit',y===x));x.classList.remove('wait');rows[k].classList.remove('wait')})
-    .fromTo(texts[k],{opacity:0,x:-8},{opacity:1,x:0,duration:.4,ease:'power2.out'})
+    .fromTo(texts[k],{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)',duration:.5,ease:'power2.out'})
     .to(ticks[k],{scale:1,duration:.4,ease:'back.out(2.6)'},'<.1')});
   return tl.call(()=>nodes[3].classList.remove('hit'),null,'+=.5').to(baton,{autoAlpha:0,scale:.4,duration:.3},'<')
    .to(fast,{scaleY:2.2,duration:.2,yoyo:true,repeat:1,ease:'power1.inOut'},'<')
-   .to(texts,{opacity:0,duration:.35,stagger:.04,ease:'power1.in'},'+=2.6').to(ticks,{scale:0,duration:.3,stagger:.04,ease:'power2.in'},'<')
+   .to(texts,{clipPath:'inset(0 100% 0 0)',duration:.35,stagger:.04,ease:'power1.in'},'+=2.6').to(ticks,{scale:0,duration:.3,stagger:.04,ease:'power2.in'},'<')
    .to(fill,{scaleX:0,duration:.5,ease:'power2.inOut'},'<')},
  // 03: a manager clicks Approve on the custom screen.
  ()=>{const main=panes[2].querySelector('.main'),cur=main.querySelector('.cursor'),req=main.querySelector('.req'),btn=req.querySelector('.ok'),n=panes[2].querySelector('.count');
