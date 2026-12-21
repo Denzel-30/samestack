@@ -88,6 +88,7 @@ gsap.ticker.add((time,dt)=>{
  if(window.motionOff||(t<=.018&&!flightState.boost)||t>=.96)return;
  const speed=Math.min(1,Math.abs(flightState.velocity)/2600);
  flightState.velocity*=.9;
- flightState.phase+=Math.min(dt,50)/1000*Math.PI*2*(1.25+1.6*speed+.9*flightState.boost);
+ // No idle beat while the wings are still opening, or the bird trembles in place.
+ flightState.phase+=Math.min(dt,50)/1000*Math.PI*2*(1.25*easeRange(t,.1,.2)+1.6*speed+.9*flightState.boost);
  renderFlight();
 });

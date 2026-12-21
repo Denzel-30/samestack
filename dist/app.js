@@ -140,11 +140,8 @@ function setup(){
  ScrollTrigger.refresh()
 }
 setup();
-// Load-in: the bird glides in from the right with a few wingbeats, then settles.
-if(!quiet&&scrollY<40){
- gsap.fromTo(flightState,{enter:0,boost:1},{enter:1,duration:2.1,ease:'power3.out',onUpdate:renderFlight});
- gsap.to(flightState,{boost:0,duration:1.1,delay:1.4,ease:'sine.inOut',onUpdate:renderFlight});
-}
+// Load-in: the bird glides in from the right and settles. No wingbeat at hero zoom.
+if(!quiet&&scrollY<40)gsap.fromTo(flightState,{enter:0},{enter:1,duration:1.6,ease:'power3.out',onUpdate:renderFlight});
 $('#motion').onclick=()=>{quiet=!quiet;setup()};
 desktop.addEventListener('change',setup);
 if(!quiet){
