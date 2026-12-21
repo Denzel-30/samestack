@@ -105,7 +105,7 @@ function setup(){
   gsap.fromTo('#sparks i',{opacity:0},{opacity:'random(.25,.9)',x:'random(22,90)',y:'random(-65,10)',repeat:-1,yoyo:true,duration:'random(1.5,3.3)',stagger:{each:.08,from:'random'}});
   gsap.fromTo(flightState,{position:0},{position:1,ease:'none',onUpdate:renderFlight,scrollTrigger:{
     trigger:'.flight-range',start:'top top',end:()=>'+='+(flightRange.offsetHeight-flightStage.offsetHeight+hero.offsetHeight*.66),
-    scrub:.36,invalidateOnRefresh:true,onRefresh:renderFlight
+    scrub:.68,invalidateOnRefresh:true,onRefresh:renderFlight
   }});
   gsap.fromTo(window.layerState,{entrance:1},{entrance:0,ease:'none',scrollTrigger:{trigger:'.model',start:'top bottom',end:'center 56%',scrub:.55}});
   if(desktop.matches){

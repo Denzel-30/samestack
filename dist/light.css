@@ -59,3 +59,4 @@ dialog::backdrop{background:color-mix(in srgb,var(--ink) 56%,transparent)}
  .node:not(:last-child):after{background-image:repeating-linear-gradient(to bottom,var(--depth) 0 4px,transparent 4px 8px)}
  .intro .scene:after{background:linear-gradient(var(--paper),transparent 14%)}
 }
+#portrait canvas{position:absolute;top:-8.30078125%;left:0;width:100%;height:150%;pointer-events:none}
