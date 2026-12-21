@@ -98,30 +98,87 @@ serviceRows.forEach((row,i)=>row.querySelector('button').onclick=()=>{
  }
 });
 const flows=[
- [['gmail','Gmail','New lead email','Inquiry received from Alex at Northline.'],['hubspot','HubSpot','Create contact','Alex added to the sales pipeline.'],['slack','Slack','Notify sales','Lead assigned to Maya in #sales.']],
- [['gmail','Gmail','Invoice received','Invoice 1042 found in the billing inbox.'],['googledrive','Google Drive','Save attachment','Invoice 1042 saved to the review folder.'],['slack','Slack','Request approval','Finance notified. Awaiting manager approval.']],
- [['hubspot','HubSpot','Deal closed','Northline marked as a new client.'],['notion','Notion','Create workspace','Northline project created from the onboarding template.'],['gmail','Gmail','Draft welcome email','Welcome email drafted for review.']]
-];
-let current=0,tl;const choices=all('#choices button'),run=$('#run'),log=$('.readout');
-function choose(i){
- tl?.kill();current=i;run.disabled=false;run.innerHTML=icon('play')+'Run demo';log.textContent='Ready to simulate.';$('#count').textContent='00 / 03';
- choices.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
- $('.nodes').innerHTML=flows[i].map(([img,app,action],j)=>'<div class="node"><i>'+icon(img)+'</i><small>'+app+'</small><strong>'+action+'</strong>'+(j===2?'':'<b class="signal"></b>')+'</div>').join('');
- if(!quiet)Motion.animate('.node i',{opacity:[0,1],y:[12,0]},{duration:.38,delay:Motion.stagger(.075)});
+ [['gmail','Gmail','New lead email','Inquiry received from Alex at Northline.','“Quote for 40 seats”'],['hubspot','HubSpot','Create contact','Alex added to the sales pipeline.','Deal · $18,400'],['slack','Slack','Notify sales','Lead assigned to Maya in #sales.','#sales · @Maya']],
+ [['gmail','Gmail','Invoice received','Invoice 1042 found in the billing inbox.','INV-1042 · $3,400'],['googledrive','Google Drive','Save attachment','Invoice 1042 saved to the review folder.','Finance / To review'],['slack','Slack','Request approval','Finance notified. Awaiting manager approval.','@Jordan · Approve?']],
+ [['hubspot','HubSpot','Deal closed','Northline marked as a new client.','Northline · Won'],['notion','Notion','Create workspace','Northline project created from the onboarding template.','Onboarding template'],['gmail','Gmail','Draft welcome email','Welcome email drafted for review.','Draft ready']]
+],manual=['8 min','12 min','25 min'];
+// Isometric "workflow city": one tower per app, joined by roads a data packet drives along.
+const U=30,IC=Math.cos(Math.PI/6)*U,IS=U/2,P=(x,y,z=0)=>[(x-y)*IC,(x+y)*IS-z*U];
+const pts=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),poly=(a,c)=>'<polygon class="'+c+'" points="'+pts(a)+'"/>';
+const face=(o,a,b)=>'matrix('+[a[0]-o[0],a[1]-o[1],b[0]-o[0],b[1]-o[1],o[0],o[1]].map(n=>+n.toFixed(2)).join(' ')+')';
+function box(x,y,z,w,d,h,c,stripes){
+ const left=face(P(x,y+d,z),P(x+1,y+d,z),P(x,y+d,z+1)),right=face(P(x+w,y+d,z),P(x+w,y+d-1,z),P(x+w,y+d,z+1));
+ let win='';if(stripes)for(const [m,n] of [[left,w],[right,d]])for(let k=.25;k<n-.15;k+=.3)win+='<rect transform="'+m+'" x="'+k.toFixed(2)+'" y=".3" width=".12" height="'+(h-.6).toFixed(2)+'" class="win"/>';
+ return poly([P(x,y+d,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x,y+d,z+h)],c+' l')+poly([P(x+w,y,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x+w,y,z+h)],c+' r')+poly([P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)],c+' t')+win
 }
-choices.forEach((b,i)=>b.onclick=()=>choose(i));choose(0);
-run.onclick=()=>{
- const nodes=all('.node');nodes.forEach(n=>n.classList.remove('done'));
- gsap.set('.signal',{clearProps:'transform'});
- run.disabled=true;run.textContent='Running…';
- tl=gsap.timeline({onComplete:()=>{run.disabled=false;run.innerHTML=icon('rotate-ccw')+'Replay demo'}});
- nodes.forEach((n,j)=>{
-  tl.call(()=>{n.classList.add('done');log.textContent=flows[current][j][3];$('#count').textContent='0'+(j+1)+' / 03'});
-  tl.fromTo(n.querySelector('i'),{scale:quiet?1:.89},{scale:1,ease:'back.out(2)',duration:.35});
-  if(j<2)tl.to(n.querySelector('.signal'),{scale:1,duration:quiet?0:.78,delay:quiet?.85:.29,ease:'power2.inOut'})
- })
-};
-$('.watch').onclick=()=>{if(!run.disabled)setTimeout(()=>{if(!run.disabled)run.click()},550)};
+const sites=[[0,3],[3,0],[6,-3]],roads=[[[0,3],[3,3],[3,0]],[[3,0],[6,0],[6,-3]]],heights=[1.7,2.5,3.3];
+const decor=[['tree',-1.7,4.6],['tree',7.4,1.6],['tree',7.5,-4.6],['tree',2.2,-4.7],['tree',-2,1.2],['tree',4.6,4.6],
+ ['block',-.2,-4.9,1.6,1,.9],['block',6.4,2.4,1.3,1.3,1.3],['block',-2.2,-1,.9,.9,.5],['block',1.3,.3,.8,.8,.6],['block',3.3,-4.8,.8,1.3,.7]];
+function cityScene(i){
+ const f=flows[i],plate=[-2.4,-5.4,10.6,10.8];let road='',lines='',items=[];
+ items.push(...decor.map(([k,x,y,w,d,h])=>k==='tree'?[x+y,'<g class="tree"><ellipse class="shade" cx="'+P(x,y)[0]+'" cy="'+P(x,y)[1]+'" rx="'+(.5*IC).toFixed(1)+'" ry="'+(.5*IS).toFixed(1)+'"/><line x1="'+P(x,y)[0]+'" y1="'+P(x,y)[1]+'" x2="'+P(x,y,.55)[0]+'" y2="'+P(x,y,.55)[1]+'"/><circle cx="'+P(x,y,.95)[0]+'" cy="'+P(x,y,.95)[1].toFixed(1)+'" r="'+(.42*U).toFixed(1)+'"/></g>']:[x+w/2+y+d/2,'<g class="block">'+box(x,y,0,w,d,h,'bk',1)+'</g>']));
+ sites.forEach(([x,y],j)=>{const h=heights[j],z=.2+h,tp=P(x-.7,y-.7,z);
+  items.push([x+y+.5,'<g class="site" data-j="'+j+'">'+box(x-1.1,y-1.1,0,2.2,2.2,.2,'pad')+'<g class="tower">'+box(x-.7,y-.7,.2,1.4,1.4,h,'tw',1)+
+   '<g transform="'+face(tp,P(x+.3,y-.7,z),P(x-.7,y+.3,z))+'"><use href="#i-'+f[j][0]+'" class="logo" x=".3" y=".3" width=".8" height=".8"/></g>'+
+   '<ellipse class="ring" cx="'+P(x,y,z)[0]+'" cy="'+P(x,y,z)[1].toFixed(1)+'" rx="'+(.9*IC).toFixed(1)+'" ry="'+(.9*IS).toFixed(1)+'"/></g></g>'])});
+ for(const r of roads){
+  for(let k=1;k<r.length;k++){const [a,b]=[r[k-1],r[k]],x0=Math.min(a[0],b[0])-.45,y0=Math.min(a[1],b[1])-.45;
+   road+=poly([P(x0,y0),P(Math.max(a[0],b[0])+.45,y0),P(Math.max(a[0],b[0])+.45,Math.max(a[1],b[1])+.45),P(x0,Math.max(a[1],b[1])+.45)],'road')}
+  lines+='<polyline class="dash" points="'+pts(r.map(p=>P(...p)))+'"/><polyline class="sig" pathLength="1" points="'+pts(r.map(p=>P(...p)))+'"/>'}
+ const ln=(a,b)=>'<line x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0].toFixed(1)+'" y2="'+b[1].toFixed(1)+'"/>';let grid='';
+ for(let k=1;k<plate[2];k++)grid+=ln(P(plate[0]+k,plate[1]),P(plate[0]+k,plate[1]+plate[3]));
+ for(let k=1;k<plate[3];k++)grid+=ln(P(plate[0],plate[1]+k),P(plate[0]+plate[2],plate[1]+k));
+ const [l]=P(plate[0],plate[1]+plate[3]),[r]=P(plate[0]+plate[2],plate[1]),top=Math.min(P(plate[0],plate[1])[1],...sites.map(([x,y],j)=>P(x,y,.2+heights[j])[1]-112))-10,bot=P(plate[0]+plate[2],plate[1]+plate[3],-.5)[1]+30;
+ const vb=[l-10,top,r-l+20,bot-top];
+ const svg='<svg viewBox="'+vb.join(' ')+'" aria-hidden="true"><g class="world"><g class="cloud"><ellipse cx="'+P(7,-6,4)[0]+'" cy="'+P(7,-6,4)[1]+'" rx="46" ry="13"/><ellipse cx="'+(P(7,-6,4)[0]+24)+'" cy="'+(P(7,-6,4)[1]-10)+'" rx="28" ry="14"/></g>'+
+  box(plate[0],plate[1],-.5,plate[2],plate[3],.5,'plate')+'<g class="gridlines">'+grid+'</g>'+road+lines+
+  items.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('')+'<g class="packet">'+box(-.28,-.28,0,.56,.56,.42,'pk')+'</g>'+
+  '<g class="cloud c2"><ellipse cx="'+P(-2,4,5)[0]+'" cy="'+P(-2,4,5)[1]+'" rx="38" ry="11"/><ellipse cx="'+(P(-2,4,5)[0]-18)+'" cy="'+(P(-2,4,5)[1]-8)+'" rx="22" ry="12"/></g></g></svg>';
+ const tags=f.map(([,app,action,,out],j)=>{const [x,y]=sites[j],p=P(x,y,.2+heights[j]);
+  return '<li class="tag" style="left:'+((p[0]-vb[0])/vb[2]*100).toFixed(2)+'%;top:'+((p[1]-vb[1])/vb[3]*100).toFixed(2)+'%"><small>0'+(j+1)+' · '+app+'</small><strong>'+action+'</strong><span class="out">'+out+'</span></li>'}).join('');
+ return svg+'<ol class="tags">'+tags+'</ol>'
+}
+// The demo cycles through all three workflows while it is on screen.
+let current=0,tl,amb,demoPaused=false,demoSeen=false;const choices=all('#choices button'),prog=all('#choices .prog'),run=$('#run'),log=$('.readout'),count=$('#count'),city=$('.city');
+const step=j=>{city.querySelectorAll('.site')[j].classList.add('done');city.querySelectorAll('.tag')[j].classList.add('done');log.textContent=flows[current][j][3];count.textContent='0'+(j+1)+' / 03'};
+const at=(r,t)=>{const segs=r.slice(1).map((b,k)=>[r[k],b,Math.abs(b[0]-r[k][0])+Math.abs(b[1]-r[k][1])]),L=segs.reduce((s,x)=>s+x[2],0);let d=1+t*(L-2.1); // start and stop at the pad edges, not inside the towers
+ for(const [a,b,n] of segs){if(d<=n||b===r.at(-1)){const u=Math.min(1,d/n);return P(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u)}d-=n}};
+function choose(i){
+ tl?.kill();amb?.revert();current=i;
+ choices.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));gsap.set(prog,{scaleX:0});
+ $('#saved').innerHTML='<span>By hand ~'+manual[i]+'</span><span>Automated 4 s</span>';
+ city.innerHTML=cityScene(i);run.hidden=quiet;
+ const sigs=city.querySelectorAll('.sig'),pk=city.querySelector('.packet');
+ gsap.set(pk,{autoAlpha:0});
+ if(quiet){[0,1,2].forEach(step);gsap.set(sigs,{strokeDashoffset:0});return}
+ log.textContent='Waiting for a trigger…';count.textContent='00 / 03';
+ amb=gsap.context(()=>{
+  gsap.from(city.querySelectorAll('.tower'),{scaleY:0,transformOrigin:'50% 100%',duration:.8,ease:'power3.out',stagger:.12});
+  gsap.from(city.querySelectorAll('.block,.tree'),{y:-14,opacity:0,duration:.6,ease:'power2.out',stagger:.025});
+  gsap.to(city.querySelector('.world'),{y:-6,duration:3.2,ease:'sine.inOut',repeat:-1,yoyo:true});
+  gsap.to(city.querySelectorAll('.cloud'),{x:i=>i?-26:30,duration:9,ease:'sine.inOut',repeat:-1,yoyo:true});
+ });
+ tl=gsap.timeline({paused:true,onComplete:()=>choose((i+1)%3)}).to({},{duration:1.1});
+ [0,1,2].forEach(j=>{
+  const ring=city.querySelectorAll('.ring')[j],tw=city.querySelectorAll('.tower')[j];
+  tl.call(()=>step(j)).fromTo(tw,{y:0},{y:-5,duration:.18,yoyo:true,repeat:1,ease:'power2.out'})
+   .fromTo(ring,{scale:.4,opacity:.9,transformOrigin:'50% 50%'},{scale:1.6,opacity:0,duration:.9,ease:'power2.out'},'<');
+  if(j<2){const o={t:0};
+   tl.set(pk,{autoAlpha:1},'-=.5').to(o,{t:1,duration:1.3,ease:'power1.inOut',onUpdate:()=>{const [x,y]=at(roads[j],o.t);gsap.set(pk,{x,y})}},'<')
+    .fromTo(sigs[j],{strokeDashoffset:1},{strokeDashoffset:0,duration:1.3,ease:'power1.inOut'},'<').set(pk,{autoAlpha:0})}
+ });
+ tl.to({},{duration:2.6}).to(prog[i],{scaleX:1,ease:'none',duration:tl.duration()},0);
+ sync()
+}
+function sync(){
+ run.innerHTML=icon(demoPaused?'play':'pause')+(demoPaused?'Play':'Pause');
+ if(tl)demoPaused||!demoSeen?tl.pause():tl.play()
+}
+choices.forEach((b,i)=>b.onclick=()=>choose(i));
+run.onclick=()=>{demoPaused=!demoPaused;sync()};
+new IntersectionObserver(([e])=>{demoSeen=e.isIntersecting;sync()},{threshold:.35}).observe($('.console'));
+choose(0);
+$('.watch').onclick=()=>{demoPaused=false;setTimeout(()=>choose(current),550)};
 all('details').forEach(d=>d.addEventListener('toggle',()=>{
  if(d.open&&!quiet)Motion.animate(d.querySelector('p'),{opacity:[0,1],y:[-7,0]},{duration:.32})
 }));
@@ -156,6 +213,7 @@ function setup(){
  animations?.revert();
  document.documentElement.classList.toggle('quiet',quiet);window.motionOff=quiet;
  if(active>=0)startLoop(active,.4);
+ choose(current);
  $('#motion').innerHTML=icon(quiet?'play':'pause');$('#motion').setAttribute('aria-label',quiet?'Enable animations':'Pause animations');
  sparks.hidden=quiet;
  resetFlight();
