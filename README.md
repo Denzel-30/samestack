@@ -9,7 +9,15 @@ Light theme, Kingfisher brand kit (Warm Ivory `#FFF5E8`, Deep Petrol `#003D43`, 
 cd dist && python3 -m http.server 8080
 ```
 
-Open http://localhost:8080. Deploy the contents of `dist/` to any static host.
+Open http://localhost:8080.
+
+## Deploy
+
+Live at https://samestack.denzelescoto30.workers.dev (Cloudflare Workers, static assets).
+
+```bash
+npx wrangler deploy
+```
 
 ## What's in `dist/`
 

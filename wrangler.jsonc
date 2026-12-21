@@ -1,0 +1,2 @@
+// Static site on Cloudflare Workers. Deploy: npx wrangler deploy
+{ "name": "samestack", "compatibility_date": "2026-12-01", "assets": { "directory": "./dist" } }
