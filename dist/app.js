@@ -24,18 +24,30 @@ const serviceRows=all('.services article'),stackArea=$('#services'),pin=$('.stag
 const flow=$('.flow'),paneBox=$('.panes'),panes=all('.pane'),stops=[.17,.5,.83];
 const inPane=(i,sel)=>[...panes[i].querySelectorAll(sel)];
 const loops=[
- // 01: each source drops a request into the queue.
- ()=>{const chips=inPane(0,'.inbox span'),rows=inPane(0,'.queue li'),n=panes[0].querySelector('.count');
-  const tl=gsap.timeline({repeat:-1,repeatDelay:.4}).set(rows,{autoAlpha:0,y:-14}).call(()=>n.textContent=0);
-  rows.forEach((r,k)=>tl.call(()=>chips[k].classList.add('hit'),null,'+=.35').call(()=>n.textContent=k+1,null,'+=.25')
-   .to(r,{autoAlpha:1,y:0,duration:.55,ease:'power3.out'},'<').call(()=>chips[k].classList.remove('hit'),null,'+=.3'));
-  return tl.to(rows,{autoAlpha:0,y:10,duration:.4,stagger:.06,ease:'power2.in'},'+=2.2')},
- // 02: the trigger fires and each step completes in order.
- ()=>{const trig=panes[1].querySelector('.trigger'),steps=inPane(1,'.chain li'),ticks=inPane(1,'.chain i');
-  const tl=gsap.timeline({repeat:-1,repeatDelay:.3}).set(ticks,{scale:0}).call(()=>steps.forEach(x=>x.classList.remove('run')))
-   .call(()=>trig.classList.add('hit'),null,'+=.3').call(()=>trig.classList.remove('hit'),null,'+=.6');
-  steps.forEach((x,k)=>tl.call(()=>{steps.forEach(y=>y.classList.toggle('run',y===x))},null,'+=.15').to(ticks[k],{scale:1,duration:.4,ease:'back.out(2.6)'},'+=.35'));
-  return tl.call(()=>steps[3].classList.remove('run'),null,'+=.6').to(ticks,{scale:0,duration:.25,stagger:.05},'+=1.6')},
+ // 01: each raw request comes to the front, is scanned, its key details light up, then it becomes a ticket.
+ ()=>{const srcs=inPane(0,'.src'),marks=inPane(0,'mark'),rows=inPane(0,'.tickets li'),n=panes[0].querySelector('.count');
+  const order=[2,1,0],front=k=>srcs.forEach((s,j)=>s.dataset.pos=(order.indexOf(j)-k+3)%3);
+  const tl=gsap.timeline({repeat:-1,repeatDelay:.2}).set(rows,{autoAlpha:0,x:-18})
+   .call(()=>{n.textContent=0;marks.forEach(m=>m.classList.remove('lit'));srcs.forEach(s=>s.classList.add('wip'));front(0)});
+  rows.forEach((r,k)=>{const s=srcs[order[k]];
+   tl.call(()=>front(k),null,k?'+=.1':'+=.3').call(()=>s.classList.add('scan'),null,'+=.6');
+   s.querySelectorAll('mark').forEach((m,j)=>tl.call(()=>m.classList.add('lit'),null,j?'+=.18':'+=.35'));
+   tl.call(()=>s.classList.remove('scan'),null,'+=.3').to(r,{autoAlpha:1,x:0,duration:.55,ease:'power3.out'},'<')
+    .from(r.querySelectorAll('.av,.due'),{scale:0,duration:.4,stagger:.08,ease:'back.out(3)'},'<.15').call(()=>n.textContent=k+1,null,'<');});
+  return tl.call(()=>srcs.forEach(s=>s.classList.remove('wip')),null,'+=.2').to(rows,{autoAlpha:0,x:12,duration:.4,stagger:.06,ease:'power2.in'},'+=2.2')},
+ // 02: the inquiry relays through each app; every hop writes a log line, then the clock is set against doing it by hand.
+ ()=>{const p=panes[1],trig=p.querySelector('.trigger'),nodes=inPane(1,'.relay span'),rows=inPane(1,'.log li'),ticks=inPane(1,'.log .icon'),
+   fill=p.querySelector('.rail i'),baton=p.querySelector('.baton'),bars=inPane(1,'.vs i'),clock=p.querySelector('.clock'),at=k=>12.5+25*k+'%';
+  const tl=gsap.timeline({repeat:-1,repeatDelay:.2}).set(ticks,{scale:0}).set(fill,{scaleX:0}).set(bars,{scaleX:0}).set(baton,{left:at(0),autoAlpha:0})
+   .call(()=>{nodes.concat(rows).forEach(x=>{x.classList.remove('hit');x.classList.add('wait')});clock.textContent='0.0 s'})
+   .call(()=>trig.classList.add('hit'),null,'+=.3').to(baton,{autoAlpha:1,scale:1,duration:.3},'+=.3').call(()=>trig.classList.remove('hit'),null,'<');
+  nodes.forEach((x,k)=>{
+   if(k)tl.to(baton,{left:at(k),duration:.55,ease:'power2.inOut'},'+=.25').to(fill,{scaleX:k/3,duration:.55,ease:'power2.inOut'},'<');
+   tl.call(()=>{nodes.forEach(y=>y.classList.toggle('hit',y===x));x.classList.remove('wait');rows[k].classList.remove('wait');clock.textContent=rows[k].querySelector('time').textContent.slice(1).replace('s',' s')})
+    .to(ticks[k],{scale:1,duration:.4,ease:'back.out(2.6)'},'+=.1')});
+  return tl.call(()=>nodes[3].classList.remove('hit'),null,'+=.4').to(baton,{autoAlpha:0,duration:.3},'<')
+   .to(bars[0],{scaleX:1,duration:1.4,ease:'power2.out'}).to(bars[1],{scaleX:1,duration:.25,ease:'power2.out'},'<.1')
+   .to(ticks,{scale:0,duration:.3,stagger:.03,ease:'power2.in'},'+=2.4').to([fill,...bars],{scaleX:0,duration:.35,ease:'power2.in'},'<')},
  // 03: a manager clicks Approve on the custom screen.
  ()=>{const main=panes[2].querySelector('.main'),cur=main.querySelector('.cursor'),req=main.querySelector('.req'),btn=req.querySelector('.ok'),n=panes[2].querySelector('.count');
   const at=()=>({x:btn.offsetLeft+btn.offsetWidth*.6,y:btn.offsetTop+btn.offsetHeight*.55});
@@ -50,8 +62,10 @@ let loop,wait,inView=true;
 // Stop any demo and put every panel back in its finished state.
 function resetDemos(){
  loop?.kill();wait?.kill();loop=wait=null;
- flow.querySelectorAll('.queue li,.cursor,.chain i,.btns .ok').forEach(x=>gsap.set(x,{clearProps:'all'}));
- flow.querySelectorAll('.hit,.run,.done').forEach(x=>x.classList.remove('hit','run','done'));
+ flow.querySelectorAll('.tickets li,.tickets .av,.tickets .due,.cursor,.log .icon,.rail i,.baton,.vs i,.btns .ok').forEach(x=>gsap.set(x,{clearProps:'all'}));
+ flow.querySelectorAll('.hit,.run,.done,.lit,.scan,.wip,.wait').forEach(x=>x.classList.remove('hit','run','done','lit','scan','wip','wait'));
+ flow.querySelectorAll('.src').forEach((x,k)=>x.dataset.pos=2-k);
+ flow.querySelector('.clock').textContent='1.2 s';
  flow.querySelectorAll('.count').forEach((x,k)=>x.textContent=k?2:3);
 }
 function startLoop(i,delay){
