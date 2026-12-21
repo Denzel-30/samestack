@@ -10,8 +10,11 @@ function easeRange(t,a,b){
 }
 function measureFlight(){
  W=hero.clientWidth;H=hero.clientHeight;small=innerWidth<=780;
- frameWidth=small?Math.min(W*1.55,copy.offsetTop*1.52):Math.min(1.08*W,1.98*H);
- beakHeight=small?copy.offsetTop*.727:H*.63;
+ if(small){
+  // Phones: the bird sits in its own band under the call to action, clear of the header and the copy.
+  const top=copy.offsetTop+copy.offsetHeight+20,zone=Math.max(180,H-top-50);
+  frameWidth=Math.min(W*1.2,zone*1.55);beakHeight=top+frameWidth*2/3*.6;
+ }else{frameWidth=Math.min(1.08*W,1.98*H);beakHeight=H*.63}
  ratio=Math.min(1.5,devicePixelRatio);
  plume.width=Math.round(W*ratio);plume.height=Math.round(H*ratio);
  ctx.setTransform(ratio,0,0,ratio,0,0);

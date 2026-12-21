@@ -21,14 +21,14 @@ const loops=[
  // 01: each raw request comes to the front, is scanned, its key details light up, then it becomes a ticket.
  ()=>{const srcs=inPane(0,'.src'),marks=inPane(0,'mark'),rows=inPane(0,'.tickets li'),n=panes[0].querySelector('.count');
   const order=[2,1,0],front=k=>srcs.forEach((s,j)=>s.dataset.pos=(order.indexOf(j)-k+3)%3);
-  const tl=gsap.timeline({repeat:-1,repeatDelay:.2}).set(rows,{autoAlpha:0,x:-18})
+  const tl=gsap.timeline({repeat:-1,repeatDelay:.2}).set(rows,{clipPath:'inset(-14px 100% -14px -14px)',x:-18,visibility:'hidden'})
    .call(()=>{n.textContent=0;marks.forEach(m=>m.classList.remove('lit'));srcs.forEach(s=>s.classList.add('wip'));front(0)});
   rows.forEach((r,k)=>{const s=srcs[order[k]];
    tl.call(()=>front(k),null,k?'+=.1':'+=.3').call(()=>s.classList.add('scan'),null,'+=.6');
    s.querySelectorAll('mark').forEach((m,j)=>tl.call(()=>m.classList.add('lit'),null,j?'+=.18':'+=.35'));
-   tl.call(()=>s.classList.remove('scan'),null,'+=.3').to(r,{autoAlpha:1,x:0,duration:.55,ease:'power3.out'},'<')
+   tl.call(()=>s.classList.remove('scan'),null,'+=.3').set(r,{visibility:'visible'},'<').to(r,{clipPath:'inset(-14px -14px -14px -14px)',x:0,duration:.6,ease:'power3.out'},'<')
     .from(r.querySelectorAll('.av,.due'),{scale:0,duration:.4,stagger:.08,ease:'back.out(3)'},'<.15').call(()=>n.textContent=k+1,null,'<');});
-  return tl.call(()=>srcs.forEach(s=>s.classList.remove('wip')),null,'+=.2').to(rows,{autoAlpha:0,x:12,duration:.4,stagger:.06,ease:'power2.in'},'+=2.2')},
+  return tl.call(()=>srcs.forEach(s=>s.classList.remove('wip')),null,'+=.2').to(rows,{clipPath:'inset(-14px -14px -14px 100%)',x:12,duration:.45,stagger:.06,ease:'power2.in'},'+=2.2').set(rows,{visibility:'hidden'})},
  // 02: the inquiry relays through each app; every hop writes a log line while the clock counts up against doing it by hand.
  ()=>{const p=panes[1],trig=p.querySelector('.trigger'),nodes=inPane(1,'.relay span'),rows=inPane(1,'.log li'),ticks=inPane(1,'.log .icon'),texts=inPane(1,'.log span'),
    fill=p.querySelector('.relayline i'),baton=p.querySelector('.baton'),fast=p.querySelector('.vs .fast'),clock=p.querySelector('.clock'),at=k=>12.5+25*k+'%',
@@ -326,7 +326,7 @@ function processLoops(){
  const sc=all('.phase .pscene'),loops=[];
  // 1: a tracer wanders the current process and stalls where work waits.
  {const s=sc[0],path=s.querySelector('.messy'),dot=s.querySelector('.tracer'),pills=s.querySelectorAll('.ppill'),ring=s.querySelector('.pring'),L=path.getTotalLength();
-  const at=[0,0,0,0,0];for(let l=0;l<=L;l+=2){const p=path.getPointAtLength(l);mapNodes.forEach(([x,y],k)=>{if(Math.hypot(p.x-x,p.y-y)<Math.hypot(...(()=>{const q=path.getPointAtLength(at[k]);return [q.x-x,q.y-y]})()))at[k]=l})}
+  const at=[0,0,0,0,0],best=[1/0,1/0,1/0,1/0,1/0];for(let l=0;l<=L;l+=3){const p=path.getPointAtLength(l);mapNodes.forEach(([x,y],k)=>{const d=Math.hypot(p.x-x,p.y-y);if(d<best[k]){best[k]=d;at[k]=l}})}
   const o={l:0},move=()=>{const p=path.getPointAtLength(o.l);gsap.set(dot,{attr:{cx:p.x,cy:p.y}})};
   const tl=gsap.timeline({repeat:-1,paused:true}).set(pills,{autoAlpha:0,scale:.6,transformOrigin:'50% 50%'}).set(o,{l:0,onComplete:move}).set(ring,{opacity:0}).to(dot,{autoAlpha:1,duration:.2});
   [[1,0],[2,2],[3,1],[4,-1]].forEach(([k,p])=>{tl.to(o,{l:at[k],duration:1.1,ease:'sine.inOut',onUpdate:move});
