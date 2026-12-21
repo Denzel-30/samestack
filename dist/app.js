@@ -384,12 +384,22 @@ function setup(){
  ScrollTrigger.refresh()
 }
 setup();
-// Load-in: the bird glides in from the right and settles. No wingbeat at hero zoom.
-if(!quiet&&scrollY<40)gsap.fromTo(flightState,{enter:0},{enter:1,duration:1.6,ease:'power3.out',onUpdate:renderFlight});
+// Load-in: the bird glides in from the right and settles, and the hero copy rises. Runs once the loader has gone.
+function intro(){
+ if(quiet)return;
+ if(scrollY<40)gsap.fromTo(flightState,{enter:0},{enter:1,duration:1.6,ease:'power3.out',onUpdate:renderFlight});
+ Motion.animate('.lead > *',{opacity:[0,1],y:[22,0]},{duration:.76,ease:[.16,1,.3,1],delay:Motion.stagger(.085)});
+}
+if(!quiet){gsap.set('.lead > *',{opacity:0});if(scrollY<40){flightState.enter=0;renderFlight()}}
+// Loader: on load, fade it out if it had time to appear (slow loads), otherwise just drop it; then play the hero intro.
+{const loader=$('#loader');let gone=false;
+ const leave=()=>{if(gone)return;gone=true;
+  if(!loader||getComputedStyle(loader).opacity<.05){loader?.remove();return intro()}
+  gsap.set(loader,{animation:'none',opacity:1});gsap.to(loader,{opacity:0,duration:.4,ease:'power2.out',onComplete:()=>loader.remove()});gsap.delayedCall(.15,intro)};
+ document.readyState==='complete'?leave():addEventListener('load',leave,{once:true})}
 $('#motion').onclick=()=>{quiet=!quiet;setup()};
 desktop.addEventListener('change',setup);
 if(!quiet){
- Motion.animate('.lead > *',{opacity:[0,1],y:[22,0]},{duration:.76,ease:[.16,1,.3,1],delay:Motion.stagger(.085)});
  Motion.inView('.reveal, .brands',el=>{
   if(!quiet)Motion.animate(el,{opacity:[0,1],y:[28,0]},{duration:.68,ease:[.16,1,.3,1]})
  });

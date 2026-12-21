@@ -303,3 +303,15 @@ footer .mail:hover{color:var(--blue)}
 .services button:focus-visible{outline-offset:-3px;border-radius:10px}
 .closing h2{margin-bottom:20px}.closing .sub{max-width:34em;margin:0 0 34px;font-size:clamp(17px,1.35vw,21px);color:var(--dim)}
 .closing .cta{display:flex;flex-wrap:wrap;align-items:center;gap:14px 26px}
+/* Page loader: only appears if the page is still loading after 0.4s. The mark's feathers stack in, hold and
+   clear on a loop until app.js fades it out on load. Pure CSS, so it runs before deferred scripts; hides itself after 8s. */
+#loader{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:var(--paper);opacity:0;animation:loaderIn .3s .4s forwards,loaderOut .4s 8s forwards}
+#loader svg{width:clamp(64px,7vw,92px);overflow:visible}
+#loader path{transform-box:fill-box;transform-origin:100% 0;animation:stack 1.9s cubic-bezier(.2,.8,.2,1) calc(var(--i)*55ms) infinite both}
+@keyframes stack{0%{opacity:0;transform:translate(-22%,16%) rotate(-12deg) scale(.6)}22%,70%{opacity:1;transform:none}88%,100%{opacity:0;transform:translate(10%,-8%) scale(.9)}}
+@keyframes loaderIn{to{opacity:1}}
+@keyframes loaderOut{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#loader path{animation:none}}
+/* Hero copy waits for the intro (app.js); shown anyway after 5s if scripts fail. */
+@media(prefers-reduced-motion:no-preference){.js .lead>*{opacity:0;animation:leadShow 0s 5s forwards}}
+@keyframes leadShow{to{opacity:1}}
