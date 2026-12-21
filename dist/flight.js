@@ -1,5 +1,6 @@
 const flightRange=document.querySelector('.flight-range'),flightStage=document.querySelector('.flight-stage'),hero=document.querySelector('.intro');
-const flightState={position:0,panX:0,panY:0};
+// phase: wingbeat angle (time-driven). enter/boost: load-in fly-by. velocity: last scroll speed.
+const flightState={position:0,panX:0,panY:0,phase:0,enter:1,boost:0,velocity:0};
 const plume=document.getElementById('wake'),ctx=plume.getContext('2d'),bird=document.getElementById('portrait'),aura=document.getElementById('halo');
 const copy=hero.querySelector('.lead'),controls=hero.querySelector('.controls'),dust=hero.querySelector('#sparks');
 let W,H,small,beakHeight,frameWidth,ratio;
@@ -28,19 +29,20 @@ function flightPose(t){
  const secondBeat=easeRange(t,.48,.64)*(1-easeRange(t,.64,.80));
  const width=frameWidth+(wide-frameWidth)*pull-wide*.46*end-(small?0:firstBeat*Math.min(.12*H,(frameWidth-wide)*.22));
  const travel=small?.102+.035*pull-.285*easeRange(t,.46,1):(W<=1050?.53:.505)*(1-flight)-.145*flight;
- const x=W*travel+flightState.panX*(1-pull);
+ const arrive=1-flightState.enter;
+ const x=W*travel+flightState.panX*(1-pull)+W*.55*arrive*arrive;
  const start=beakHeight;
  const middle=H*(small?.59:.574);
  const y=start+(middle-start)*easeRange(t,0,.44)-H*.015*easeRange(t,.43,.98)+H*.053*easeRange(t,.53,.90)-H*(small?.032:.134)*firstBeat-H*(small?.023:.078)*secondBeat+flightState.panY*(1-pull);
- const angle=(.142*easeRange(t,.09,.67)-.11*end);
- return {x,y,width,angle}
+ const angle=(.142*easeRange(t,.09,.67)-.11*end)-.1*arrive;
+ return {x,y:y-H*.1*arrive,width,angle}
 }
 function drawWake(t,pose){
  ctx.clearRect(0,0,W,H);
  let energy=easeRange(t,.16,.48)*(1-easeRange(t,.66,.99));
  if(energy<.001)return;
  const {x,y,width,angle}=pose;
- const phase=(t-.057)*Math.PI*2*2.64;
+  const phase=flightState.phase;
  const bob=(28*Math.cos(phase-.76)-10)/1536;
  const pitch=.041*Math.sin(phase-.72)-.036;
  const stern=.074+bob+pitch*.16;
@@ -69,8 +71,8 @@ function renderFlight(){
  const t=flightState.position,pose=flightPose(t),{x,y,width,angle}=pose;
  const fade=1-easeRange(t,.56,.957),lead=1-easeRange(t,0,small?.178:.226);
  bird.style.transform='translate3d('+(x-.149*W)+'px,'+(y-W*2/3*.625)+'px,0) rotate('+angle+'rad) scale('+width/W+')';
- bird.style.opacity=fade;
- wingbeat(t);
+ bird.style.opacity=fade*Math.min(1,flightState.enter*2.5);
+ wingbeat(t,false,flightState.phase,flightState.boost);
  aura.style.opacity=(1-easeRange(t,.04,.57))*.96;
  dust.style.opacity=1-easeRange(t,0,.48);
  copy.style.opacity=lead;copy.style.transform='translate3d(0,'+((small?28:-58)*(1-lead))+'px,0)';
@@ -79,3 +81,13 @@ function renderFlight(){
  drawWake(t,pose)
 }
 new ResizeObserver(measureFlight).observe(hero);
+// Wings beat on a clock, faster while the page is scrolling, so a paused scroll
+// never freezes the bird mid-stroke and a fast flick never makes it flutter.
+gsap.ticker.add((time,dt)=>{
+ const t=flightState.position;
+ if(window.motionOff||(t<=.018&&!flightState.boost)||t>=.96)return;
+ const speed=Math.min(1,Math.abs(flightState.velocity)/2600);
+ flightState.velocity*=.9;
+ flightState.phase+=Math.min(dt,50)/1000*Math.PI*2*(1.25+1.6*speed+.9*flightState.boost);
+ renderFlight();
+});

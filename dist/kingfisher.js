@@ -26,7 +26,7 @@ function buildKingfisher(host) {
    parts[k]={map,x,y}
   }
   host.appendChild(canvas);ready=true;
-  paint(last<0?0:last,true)
+  paint(last<0?0:last,true,lastPhase,lastBoost)
  }
  function draw(key){
   const p=parts[key];ctx.drawImage(p.map,p.x,p.y)
@@ -120,18 +120,20 @@ function buildKingfisher(host) {
    ctx.save();ctx.translate(907,757);ctx.rotate(lag+d*fan);ctx.translate(-907,-757);draw(k);ctx.restore()
   }
  }
- function paint(t,force=false){
-  if(!ready){last=t;return}
-  if(!force&&t===last)return;
-  last=t;
+ // phase: wingbeat angle, advanced by time in flight.js so wings never freeze mid-stroke.
+ // boost: extra flap strength for the load-in fly-by.
+ let lastPhase=0,lastBoost=0;
+ function paint(t,force=false,phase=lastPhase,boost=lastBoost){
+  if(!ready){last=t;lastPhase=phase;lastBoost=boost;return}
+  if(!force&&t===last&&phase===lastPhase&&boost===lastBoost)return;
+  last=t;lastPhase=phase;lastBoost=boost;
   const mobile=innerWidth<781;
   const res=mobile?.65:Math.min(1,Math.max(.74,innerWidth/1450));
   if(canvas.width!==Math.round(1536*res)){
    canvas.width=Math.round(1536*res);canvas.height=Math.round(1536*res)
   }
-  const amp=easeRange(t,.018,.155)*(1-easeRange(t,.80,.96));
+  const amp=Math.max(boost,easeRange(t,.018,.155)*(1-easeRange(t,.80,.96)));
   if(!amp||window.motionOff){skin.style.opacity=1;canvas.style.visibility='hidden';skin.style.visibility='visible';return}
-  const phase=(t-.057)*tau*2.64;
   // The torso rises after the power stroke. The head stays on the flight line.
   const pitch=amp*(.041*sin(phase-.72)-.036);
   const lift=amp*(28*cos(phase-.76)-10);
@@ -141,7 +143,7 @@ function buildKingfisher(host) {
   tail(phase,amp);
   draw('body');
   wing(1,phase,amp);
-  const mix=easeRange(t,.018,.067);
+  const mix=Math.max(Math.min(1,boost*4),easeRange(t,.018,.067));
   skin.style.opacity=1-mix;canvas.style.opacity=mix;
   skin.style.visibility=mix===1?'hidden':'visible';canvas.style.visibility='visible';
  }

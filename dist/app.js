@@ -16,9 +16,25 @@ $('form').onsubmit=e=>{
  a.download='SameStack-project-brief.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 };
 gsap.registerPlugin(ScrollTrigger);
-let quiet=matchMedia('(prefers-reduced-motion:reduce)').matches, progress=0, active=-1;
+let quiet=matchMedia('(prefers-reduced-motion:reduce)').matches, active=-1;
 const desktop=matchMedia('(min-width:781px) and (min-height:561px)');
 const serviceRows=all('.services article'),stackArea=$('#services'),pin=$('.stage');
+// One timeline tells the lead's story. Seconds 0-1 intake, 1-2 checks, 2-3 actions.
+const flow=$('.flow'),bands=all('.band'),done=[.95,1.95,2.95],inFlow=s=>flow.querySelectorAll(s);
+// Centre the packet on each step's numbered marker (marker centre is 10px below the band top, packet is 14px).
+const packetAt=i=>()=>bands[i].offsetTop+10-$('.rail').offsetTop-7;
+const flowTl=gsap.timeline({paused:true,defaults:{ease:'power2.out'},onUpdate:()=>{const t=flowTl.time();selectLayer(t<1?0:t<2?1:2)}})
+ .fromTo(inFlow('.sources span'),{opacity:.35,x:-10},{opacity:1,x:0,stagger:.08,duration:.3},0)
+ .fromTo(inFlow('.record'),{opacity:.3,y:-16,scale:.97},{opacity:1,y:0,scale:1,duration:.4},.2)
+ .fromTo(inFlow('.record dl>div:nth-child(-n+2)'),{opacity:0,x:-8},{opacity:1,x:0,stagger:.1,duration:.25},.5)
+ .fromTo(inFlow('.packet'),{y:packetAt(0)},{y:packetAt(1),duration:.7,ease:'power1.inOut'},.95)
+ .fromTo(inFlow('.checks li'),{opacity:.2,x:-14},{opacity:1,x:0,stagger:.2,duration:.3},1.2)
+ .fromTo(inFlow('.record .fill'),{opacity:0,y:4},{opacity:1,y:0,stagger:.12,duration:.25},1.55)
+ .to(inFlow('.packet'),{y:packetAt(2),duration:.7,ease:'power1.inOut'},1.95)
+ .fromTo(inFlow('.outs span'),{opacity:.2,y:14},{opacity:1,y:0,stagger:.18,duration:.35},2.15)
+ .fromTo(inFlow('.outs u'),{opacity:0,scale:.7},{opacity:1,scale:1,duration:.3,ease:'back.out(2.4)'},2.65)
+ .set({},{},3);
+const playTo=i=>gsap.to(flowTl,{time:done[i],duration:quiet?0:Math.max(.5,Math.abs(flowTl.time()-done[i])*.7),ease:'power2.inOut',overwrite:true});
 function selectLayer(i){
  if(active===i)return;
  active=i;
@@ -28,18 +44,18 @@ function selectLayer(i){
   gsap.to(d,{height:j===i?'auto':0,duration:quiet||!window.initialized?0:.4,ease:'power2.inOut',overwrite:true})
  });
  $('#num').textContent='0'+(i+1)+' / 03';$('.bars i').style.transform='translateX('+100*i+'%)';
+ bands.forEach((b,j)=>{b.classList.toggle('on',j===i);b.classList.toggle('past',j<i)});
 }
 selectLayer(0);window.initialized=true;
 serviceRows.forEach((row,i)=>row.querySelector('button').onclick=()=>{
  if(i===active)return;
  if(desktop.matches&&!quiet){
-   const target=stackArea.getBoundingClientRect().top+scrollY+(stackArea.offsetHeight-pin.offsetHeight)*[.02,.5,.985][i];
+   const target=stackArea.getBoundingClientRect().top+scrollY+(stackArea.offsetHeight-pin.offsetHeight)*done[i]/3;
    window.scrollTo({top:target,behavior:'smooth'})
  }else{
-   selectLayer(i);gsap.to(window.layerState,{v:i,duration:quiet?0:.9,ease:'power3.inOut',overwrite:true});
+   if(quiet)selectLayer(i);else playTo(i);
  }
 });
-window.layerState={v:0,entrance:0};
 const flows=[
  [['gmail','Gmail','New lead email','Inquiry received from Alex at Northline.'],['hubspot','HubSpot','Create contact','Alex added to the sales pipeline.'],['slack','Slack','Notify sales','Lead assigned to Maya in #sales.']],
  [['gmail','Gmail','Invoice received','Invoice 1042 found in the billing inbox.'],['googledrive','Google Drive','Save attachment','Invoice 1042 saved to the review folder.'],['slack','Slack','Request approval','Finance notified. Awaiting manager approval.']],
@@ -97,7 +113,8 @@ for(let i=0;i<34;i++){let el=document.createElement('i');el.style.left=20+Math.r
 let animations;
 function setup(){
  animations?.revert();
- window.layerState.entrance=0;document.documentElement.classList.toggle('quiet',quiet);window.motionOff=quiet;
+ flowTl.invalidate();flowTl.progress(quiet?1:0);selectLayer(0);
+ document.documentElement.classList.toggle('quiet',quiet);window.motionOff=quiet;
  $('#motion').innerHTML=icon(quiet?'play':'pause');$('#motion').setAttribute('aria-label',quiet?'Enable animations':'Pause animations');
  sparks.hidden=quiet;
  resetFlight();
@@ -105,14 +122,15 @@ function setup(){
   gsap.fromTo('#sparks i',{opacity:0},{opacity:'random(.25,.9)',x:'random(22,90)',y:'random(-65,10)',repeat:-1,yoyo:true,duration:'random(1.5,3.3)',stagger:{each:.08,from:'random'}});
   gsap.fromTo(flightState,{position:0},{position:1,ease:'none',onUpdate:renderFlight,scrollTrigger:{
     trigger:'.flight-range',start:'top top',end:()=>'+='+(flightRange.offsetHeight-flightStage.offsetHeight+hero.offsetHeight*.66),
-    scrub:.68,invalidateOnRefresh:true,onRefresh:renderFlight
+    scrub:.85,invalidateOnRefresh:true,onRefresh:renderFlight,onUpdate:self=>{flightState.velocity=self.getVelocity()}
   }});
-  gsap.fromTo(window.layerState,{entrance:1},{entrance:0,ease:'none',scrollTrigger:{trigger:'.model',start:'top bottom',end:'center 56%',scrub:.55}});
+  gsap.from(flow,{opacity:0,y:60,scale:.97,ease:'power3.out',scrollTrigger:{trigger:flow,start:'top 92%',end:'top 45%',scrub:.6}});
   if(desktop.matches){
-   ScrollTrigger.create({trigger:stackArea,start:'top top',end:()=>'+='+(stackArea.offsetHeight-pin.offsetHeight),onUpdate:self=>{
-    progress=self.progress*2;selectLayer(Math.round(progress));
-    gsap.to(window.layerState,{v:progress,duration:.42,overwrite:true,ease:'power2.out'})
-   }});
+   ScrollTrigger.create({trigger:stackArea,start:'top top',end:()=>'+='+(stackArea.offsetHeight-pin.offsetHeight),animation:flowTl,scrub:.7,invalidateOnRefresh:true});
+  }else{
+   // Phones: no pinning. Each step plays as it scrolls into view; tapping a step jumps to it.
+   bands.forEach((b,i)=>ScrollTrigger.create({trigger:b,start:'top 72%',onEnter:()=>{if(flowTl.time()<done[i])playTo(i)}}));
+   bands.forEach((b,i)=>b.onclick=()=>playTo(i));
   }
   all('.wire svg').forEach((svg,i)=>{
    gsap.from(svg.querySelectorAll('path'),{opacity:0,y:26,stagger:.018,duration:.65,scrollTrigger:{trigger:svg,start:'top 95%',end:'bottom 75%',scrub:.5}});
@@ -122,6 +140,11 @@ function setup(){
  ScrollTrigger.refresh()
 }
 setup();
+// Load-in: the bird glides in from the right with a few wingbeats, then settles.
+if(!quiet&&scrollY<40){
+ gsap.fromTo(flightState,{enter:0,boost:1},{enter:1,duration:2.1,ease:'power3.out',onUpdate:renderFlight});
+ gsap.to(flightState,{boost:0,duration:1.1,delay:1.4,ease:'sine.inOut',onUpdate:renderFlight});
+}
 $('#motion').onclick=()=>{quiet=!quiet;setup()};
 desktop.addEventListener('change',setup);
 if(!quiet){
