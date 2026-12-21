@@ -196,8 +196,6 @@ html{--hot-ink:color-mix(in srgb,var(--hot) 65%,var(--ink))} /* 4.95:1 on ivory;
 .pscene svg{display:block;width:100%;height:100%;overflow:visible}
 .phase h3{margin:0 0 12px}
 .phase p{margin:0}
-.phase .get{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:15px;color:var(--ink);font-weight:500}
-.phase .get .icon{width:16px;height:16px;color:var(--teal);flex:none}
 .quiet .mark b{background:var(--ink);color:var(--paper);border-color:var(--ink)}.quiet .rail i{transform:none}
 /* scene parts */
 .pscene text{font:10.5px Mono,monospace;fill:var(--dim)}
@@ -210,6 +208,17 @@ html{--hot-ink:color-mix(in srgb,var(--hot) 65%,var(--ink))} /* 4.95:1 on ivory;
 .ppill rect{fill:var(--paper);stroke:var(--line)}
 .ppill.stall rect{fill:var(--hot-ink);stroke:none}.ppill.stall text{fill:var(--paper)}
 .ppill.who rect{fill:var(--paper);stroke:var(--hot-ink);stroke-width:1.2}.ppill.who text{fill:var(--hot-ink)}
+.iso polygon{stroke:color-mix(in srgb,var(--ink) 10%,transparent);stroke-width:.5;stroke-linejoin:round}
+.belt.t{fill:color-mix(in srgb,var(--ink) 78%,var(--teal))}.belt.l{fill:var(--ink)}.belt.r{fill:color-mix(in srgb,var(--ink) 85%,#000)}
+.beltline{stroke:color-mix(in srgb,var(--paper) 55%,transparent);stroke-width:1;stroke-dasharray:4 3}
+.post.t,.beam.t{fill:var(--paper)}.post.l,.beam.l{fill:color-mix(in srgb,var(--ink) 12%,var(--paper))}.post.r,.beam.r{fill:color-mix(in srgb,var(--ink) 22%,var(--paper))}
+.gate .beam{transition:fill .25s}.gate.pass .beam.t,.gate.pass .beam.l,.gate.pass .beam.r{fill:var(--teal)}.gate.catch .beam.t,.gate.catch .beam.l,.gate.catch .beam.r{fill:var(--hot)}
+.tray.t{fill:color-mix(in srgb,var(--teal) 14%,var(--paper))}.tray.l{fill:color-mix(in srgb,var(--ink) 12%,var(--paper))}.tray.r{fill:color-mix(in srgb,var(--ink) 20%,var(--paper))}
+.tray.held.t{fill:color-mix(in srgb,var(--hot) 14%,var(--paper))}
+.cb.t{fill:var(--teal)}.cb.l{fill:var(--ink)}.cb.r{fill:color-mix(in srgb,var(--ink) 80%,#000)}
+.held .cb.t{fill:var(--hot)}.held .cb.l{fill:color-mix(in srgb,var(--hot) 70%,var(--ink))}.held .cb.r{fill:color-mix(in srgb,var(--hot) 55%,var(--ink))}
+.tlabel rect{fill:var(--ink)}.tlabel text{fill:var(--paper)!important}.tlabel.held rect{fill:var(--paper);stroke:var(--hot-ink);stroke-width:1.2}.tlabel.held text{fill:var(--hot-ink)!important}
+.traytag{font-size:10px!important;fill:var(--ink)!important;font-weight:600}.traytag.held{fill:var(--hot-ink)!important}
 .proute{stroke:var(--teal);stroke-width:2.5;stroke-linecap:round}
 .plane{fill:none;stroke:var(--hot-ink);stroke-width:1.4;stroke-dasharray:1;stroke-dashoffset:1}
 .case rect{fill:var(--ink);stroke:none}.case text{fill:var(--paper)}

@@ -229,15 +229,69 @@ const svgEl='<svg viewBox="0 0 320 200" aria-hidden="true">',
  pill=(x,y,t,c)=>{const w=t.length*6.1+16;return '<g class="ppill '+c+'" transform="translate('+x+' '+y+')"><rect x="'+(-w/2)+'" y="-9" width="'+w+'" height="18" rx="9"/><text y="3.3" text-anchor="middle">'+t+'</text></g>'};
 const pIcons=['mail','user-check','file-text','calendar','send'];
 const mapNodes=[[36,150],[100,62],[168,128],[226,52],[286,140]];
-const testX=[36,98.5,161,223.5,286];
+// Scene 2 in isometric: a conveyor through three test gates, a branch to a "held" tray.
+const TU=18,TC=Math.cos(Math.PI/6)*TU,Q=(x,y,z=0)=>[74+(x-y)*TC,58+(x+y)*TU/2-z*TU];
+const qb=(x,y,z,w,d,h,c)=>poly([Q(x,y+d,z),Q(x+w,y+d,z),Q(x+w,y+d,z+h),Q(x,y+d,z+h)],c+' l')+poly([Q(x+w,y,z),Q(x+w,y+d,z),Q(x+w,y+d,z+h),Q(x+w,y,z+h)],c+' r')+poly([Q(x,y,z+h),Q(x+w,y,z+h),Q(x+w,y+d,z+h),Q(x,y+d,z+h)],c+' t');
+const GATES=[2.2,4.6,7],BR=8.1,PASS=[10.2,0],HELD=[BR,3.4],BELTZ=.22;
+const qline=(a,b,c)=>'<line class="'+c+'" x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0].toFixed(1)+'" y2="'+b[1].toFixed(1)+'"/>';
+function testScene(){
+ const post=(gx,y)=>qb(gx-.15,y,0,.3,.3,1.75,'post');
+ const cases=['Normal','Missing info','Duplicate'].map(t=>{const w=t.length*6.1+16,[lx,ly]=Q(0,0,2.15);
+  return ['<g class="tcase"><g class="cube">'+qb(-.3,-.3,BELTZ,.6,.6,.55,'cb')+'</g></g>','<g class="tlabel"><rect x="'+(lx-w/2).toFixed(1)+'" y="'+(ly-9).toFixed(1)+'" width="'+w.toFixed(1)+'" height="18" rx="9"/><text x="'+lx.toFixed(1)+'" y="'+(ly+3.5).toFixed(1)+'" text-anchor="middle">'+t+'</text></g>']});
+ const tag=(p,t,c)=>'<text class="traytag '+c+'" x="'+Q(...p,1.3)[0].toFixed(1)+'" y="'+Q(...p,1.3)[1].toFixed(1)+'" text-anchor="middle">'+t+'</text>';
+ return svgEl+'<g class="iso">'+GATES.map(g=>'<g class="gate back" data-g="'+g+'">'+post(g,-.95)+'</g>').join('')+
+  qb(-.4,-.5,0,10,1,BELTZ,'belt')+qb(BR-.5,.5,0,1,2.3,BELTZ,'belt')+qline(Q(-.4,0,BELTZ),Q(9.6,0,BELTZ),'beltline')+qline(Q(BR,.5,BELTZ),Q(BR,2.8,BELTZ),'beltline')+
+  qb(PASS[0]-.9,PASS[1]-.9,0,1.8,1.8,.3,'tray ok')+qb(HELD[0]-.9,HELD[1]-.6,0,1.8,1.8,.3,'tray held')+
+  '<g class="cases">'+cases.map(x=>x[0]).join('')+'</g>'+GATES.map((g,k)=>'<g class="gate" data-k="'+k+'">'+post(g,.65)+qb(g-.15,-.95,1.75,.3,1.9,.24,'beam')+'</g>').join('')+
+  '<g class="front"></g>'+tag([PASS[0]+.6,PASS[1]-.6],'Passed 0','ok')+tag([HELD[0]-.2,HELD[1]+1.6],'Held 0','held')+'<g class="tlabels">'+cases.map(x=>x[1]).join('')+'</g>'+
+  '</g><text class="ptally" x="160" y="190" text-anchor="middle">0 of 3 cases run</text></svg>';
+}
+// Cases are drawn at the origin and moved in screen space; on the branch they move above the gates.
+const putCase=(el,x,y,z=0)=>{const [a,b]=Q(x,y,z),[a0,b0]=Q(0,0);gsap.set([el,el.label],{x:a-a0,y:b-b0})};
+const setLabel=(lab,t)=>{const tx=lab.querySelector('text'),r=lab.querySelector('rect'),w=t.length*6.1+16;tx.textContent=t;r.setAttribute('width',w);r.setAttribute('x',+tx.getAttribute('x')-w/2)};
+const linkLabels=s=>{const l=s.querySelectorAll('.tlabel');s.querySelectorAll('.tcase').forEach((el,k)=>el.label=l[k])};
+const restSpots=[[PASS[0]-.4,PASS[1]+.35,.08],[PASS[0]+.4,PASS[1]-.35,.08],[HELD[0],HELD[1],.08]];
+function testStatic(s){
+ linkLabels(s);const c=s.querySelectorAll('.tcase'),front=s.querySelector('.front');
+ c.forEach((el,k)=>{putCase(el,...restSpots[k]);gsap.set(el.label,{autoAlpha:0});gsap.set(el,{autoAlpha:1})});
+ c[2].classList.add('held');c[2].label.classList.add('held');front.append(c[2]);
+ s.querySelector('.traytag.ok').textContent='Passed 2';s.querySelector('.traytag.held').textContent='Held 1';
+ s.querySelector('.ptally').textContent='2 passed · 1 held for review';
+}
+function testLoop(s){
+ linkLabels(s);const c=[...s.querySelectorAll('.tcase')],gates=[...s.querySelectorAll('.gate[data-k]')],front=s.querySelector('.front'),cases=s.querySelector('.cases'),
+  tally=s.querySelector('.ptally'),ok=s.querySelector('.traytag.ok'),held=s.querySelector('.traytag.held');
+ const flash=(k,cls)=>()=>{gates[k].classList.add(cls)},clear=k=>()=>gates[k].classList.remove('pass','catch');
+ const ride=(tl,el,o,to,dur)=>tl.to(o,{x:to,duration:dur,ease:'none',onUpdate:()=>putCase(el,o.x,o.y,o.z)});
+ const tl=gsap.timeline({repeat:-1,paused:true}).call(()=>{c.forEach(el=>{cases.append(el);(el.classList.remove('held'),el.label.classList.remove('held'));setLabel(el.label,el.dataset.t||el.label.querySelector('text').textContent)});
+   c.forEach(el=>el.dataset.t??=el.label.querySelector('text').textContent);gates.forEach(g=>g.classList.remove('pass','catch'));tally.textContent='0 of 3 cases run';ok.textContent='Passed 0';held.textContent='Held 0'})
+  .set(c,{autoAlpha:0}).set(c.map(el=>el.label),{autoAlpha:0});
+ c.forEach((el,k)=>{
+  const o={x:-.2,y:0,z:1.6};
+  tl.call(()=>putCase(el,o.x,o.y,o.z)).set([el,el.label],{autoAlpha:1}).to(o,{z:0,duration:.35,ease:'bounce.out',onUpdate:()=>putCase(el,o.x,o.y,o.z)});
+  let x=-.2;
+  GATES.forEach((g,gi)=>{
+   ride(tl,el,o,g,(g-x)*.16);x=g;
+   if(k===1&&gi===1){tl.call(flash(gi,'catch')).to({},{duration:.45}).call(()=>{gates[gi].classList.remove('catch');gates[gi].classList.add('pass');setLabel(el.label,'Asked for PO ✓')}).to({},{duration:.35}).call(clear(gi))}
+   else if(k===2&&gi===2){tl.call(flash(gi,'catch')).call(()=>{(el.classList.add('held'),el.label.classList.add('held'));setLabel(el.label,'Duplicate · held')}).to({},{duration:.5})}
+   else tl.call(flash(gi,'pass')).to({},{duration:.18}).call(clear(gi));
+  });
+  if(k<2){ride(tl,el,o,restSpots[k][0],(restSpots[k][0]-x)*.16);tl.to(o,{y:restSpots[k][1],z:.08,duration:.25,onUpdate:()=>putCase(el,o.x,o.y,o.z)})
+    .to(el.label,{autoAlpha:0,duration:.25}).call(()=>{ok.textContent='Passed '+(k+1);tally.textContent=(k+1)+' of 3 · passed'})}
+  else{ride(tl,el,o,BR,(BR-x)*.16).call(()=>{front.append(el);clear(2)()})
+    .to(o,{y:HELD[1],z:.08,duration:.75,ease:'none',onUpdate:()=>putCase(el,o.x,o.y,o.z)})
+    .to(el.label,{autoAlpha:0,duration:.25}).call(()=>{held.textContent='Held 1';tally.textContent='2 passed · 1 held for review'})}
+ });
+ tl.to({},{duration:1.8}).to([...c,...c.map(el=>el.label)],{autoAlpha:0,duration:.35});
+ tl.belt=gsap.fromTo(s.querySelectorAll('.beltline'),{strokeDashoffset:0},{strokeDashoffset:-14,duration:.6,ease:'none',repeat:-1,paused:true});
+ return tl
+}
 function processScenes(){
  const sc=all('.phase .pscene');
  sc[0].innerHTML=svgEl+'<g transform="translate(0 12)"><path class="messy" d="M36 150C62 40 150 196 100 62C72 8 214 62 168 128C140 188 256 168 226 52C214 6 306 46 286 140"/>'+
   '<circle class="pring" cx="168" cy="128" r="19"/>'+mapNodes.map(([x,y],k)=>nodeSvg(x,y,pIcons[k],k===2?'person':'')).join('')+
   pill(100,34,'waits 2 days','stall')+pill(226,24,'waits 4 hours','stall')+pill(168,160,'needs a person','who')+'<circle class="tracer" r="4.5"/></g></svg>';
- sc[1].innerHTML=svgEl+'<line class="proute" x1="36" y1="84" x2="286" y2="84"/><path class="plane" d="M161 98V136H190"/>'+testX.map((x,k)=>nodeSvg(x,84,pIcons[k])).join('')+
-  pill(36,84,'Normal','case')+pill(36,84,'Missing info','case')+pill(36,84,'Duplicate','case dup')+
-  '<text class="ptally" x="160" y="182" text-anchor="middle">0 of 3 cases run</text></svg>';
+ sc[1].innerHTML=testScene();
  sc[2].innerHTML=svgEl+'<rect class="ppanel" x="34" y="20" width="252" height="160" rx="14"/><text class="ptitle" x="52" y="46">Lead routing</text><text class="pstate" x="52" y="62">Paused</text>'+
   '<g class="toggle" transform="translate(234 34)"><rect width="36" height="20" rx="10"/><circle cx="10" cy="10" r="7"/></g>'+
   '<line class="mini" x1="58" y1="100" x2="262" y2="100"/>'+[58,109,160,211,262].map(x=>'<circle class="mdot" cx="'+x+'" cy="100" r="4"/>').join('')+
@@ -251,8 +305,7 @@ processScenes();
 function processStatic(){
  const sc=all('.phase .pscene');
  gsap.set(sc[0].querySelectorAll('.ppill'),{autoAlpha:1,scale:1});gsap.set(sc[0].querySelector('.tracer'),{autoAlpha:0});
- const c=sc[1].querySelectorAll('.case');gsap.set(c[0],{x:262,y:54});gsap.set(c[1],{x:258,y:114});gsap.set(c[2],{x:226,y:136,autoAlpha:1});c[2].classList.add('held');
- sc[1].querySelector('.ptally').textContent='2 passed · 1 held for review';
+ testStatic(sc[1]);
  sc[2].classList.add('is-live');sc[2].querySelector('.pstate').textContent='Live';sc[2].querySelector('.pcount').textContent='27';gsap.set(sc[2].querySelector('.toggle circle'),{attr:{cx:26}});gsap.set(sc[2].querySelector('.pcursor'),{autoAlpha:0});gsap.set(sc[2].querySelectorAll('.pulse'),{autoAlpha:0});
 }
 function processLoops(){
@@ -265,14 +318,8 @@ function processLoops(){
   [[1,0],[2,2],[3,1],[4,-1]].forEach(([k,p])=>{tl.to(o,{l:at[k],duration:1.1,ease:'sine.inOut',onUpdate:move});
    if(p>=0)tl.to(pills[p],{autoAlpha:1,scale:1,duration:.35,ease:'back.out(2.4)'}).to(p===2?ring:pills[p],p===2?{opacity:1,scale:1.15,transformOrigin:'50% 50%',duration:.4,yoyo:true,repeat:1}:{scale:1.08,duration:.25,yoyo:true,repeat:1},'<').to({},{duration:.5})});
   tl.to({},{duration:1.4}).to([dot,...pills],{autoAlpha:0,duration:.35});loops.push(tl)}
- // 2: test cases run the clean route; the duplicate is caught and held.
- {const s=sc[1],c=s.querySelectorAll('.case'),tally=s.querySelector('.ptally'),lane=s.querySelector('.plane');
-  const tl=gsap.timeline({repeat:-1,paused:true}).set(c,{x:36,y:84,autoAlpha:0}).call(()=>{c[2].classList.remove('held');tally.textContent='0 of 3 cases run'}).set(lane,{strokeDashoffset:1});
-  tl.to(c[0],{autoAlpha:1,duration:.2}).to(c[0],{x:262,duration:1.5,ease:'power1.inOut'}).to(c[0],{y:54,duration:.3,ease:'back.out(2)'}).call(()=>tally.textContent='1 of 3 · passed');
-  tl.to(c[1],{autoAlpha:1,duration:.2}).to(c[1],{x:98.5,duration:.55,ease:'power1.in'}).to(c[1],{scale:1.1,duration:.15,yoyo:true,repeat:1,transformOrigin:'50% 50%'}).to(c[1],{x:258,duration:1,ease:'power1.out'}).to(c[1],{y:114,duration:.3,ease:'back.out(2)'}).call(()=>tally.textContent='2 of 3 · passed');
-  tl.to(c[2],{autoAlpha:1,duration:.2}).to(c[2],{x:161,duration:.9,ease:'power1.inOut'}).to(c[2],{x:'+=4',duration:.05,repeat:5,yoyo:true}).call(()=>c[2].classList.add('held'))
-   .to(lane,{strokeDashoffset:0,duration:.4}).to(c[2],{y:136,x:226,duration:.6,ease:'power2.inOut'}).call(()=>tally.textContent='2 passed · 1 held for review');
-  tl.to({},{duration:1.8}).to(c,{autoAlpha:0,duration:.35});loops.push(tl)}
+ // 2: cases ride the test line; the duplicate is caught and held.
+ loops.push(testLoop(sc[1]));
  // 3: your team flips it live and runs tick up.
  {const s=sc[2],cur=s.querySelector('.pcursor'),knob=s.querySelector('.toggle circle'),state=s.querySelector('.pstate'),n=s.querySelector('.pcount'),pulses=s.querySelectorAll('.pulse'),k={v:0};
   const tl=gsap.timeline({repeat:-1,paused:true}).call(()=>{s.classList.remove('is-live');state.textContent='Paused';n.textContent='0'}).set(knob,{attr:{cx:10}}).set(pulses,{autoAlpha:0,attr:{cx:58}}).set(k,{v:0}).set(cur,{x:150,y:178,autoAlpha:1})
@@ -286,10 +333,10 @@ function processLoops(){
 }
 let pLoops=[],pObs;
 function processSetup(){
- pLoops.forEach(t=>t.kill());pObs?.disconnect();processScenes();
+ pLoops.forEach(t=>{t.kill();t.belt?.kill()});pObs?.disconnect();processScenes();
  if(quiet){processStatic();return}
  pLoops=processLoops();
- pObs=new IntersectionObserver(es=>es.forEach(e=>{const t=pLoops[[...all('.phase .pscene')].indexOf(e.target)];e.isIntersecting?t.play():t.pause()}),{threshold:.3});
+ pObs=new IntersectionObserver(es=>es.forEach(e=>{const t=pLoops[[...all('.phase .pscene')].indexOf(e.target)];e.isIntersecting?(t.play(),t.belt?.play()):(t.pause(),t.belt?.pause())}),{threshold:.3});
  all('.phase .pscene').forEach(el=>pObs.observe(el));
 }
 const sparks=$('#sparks');
