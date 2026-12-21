@@ -244,3 +244,16 @@ html{--hot-ink:color-mix(in srgb,var(--hot) 65%,var(--ink))} /* 4.95:1 on ivory;
  .quiet .rail i{transform:none}
  .pscene{margin-bottom:20px}
 }
+
+/* Footer: contact and socials */
+footer.wrap{flex-wrap:wrap;min-height:0;padding-top:40px;row-gap:30px}
+.closing .btn{display:inline-flex}
+footer .reach{order:5;width:100%;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:24px 0 36px;border-top:1px solid var(--line)}
+footer .mail{display:inline-flex;align-items:center;gap:10px;font-size:15px;color:var(--ink)}
+footer .mail .icon{width:18px;height:18px;color:var(--cyan)}
+footer .socials{display:flex!important;gap:10px;background:none;box-shadow:none;position:static;padding:0;border:0;flex-direction:row}
+footer .socials a{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--depth);color:var(--ink);transition:background-color .25s,color .25s,border-color .25s,transform .25s}
+footer .socials a:hover{background:var(--ink);color:var(--paper);border-color:var(--ink);transform:translateY(-2px)}
+footer .socials .icon{width:17px;height:17px}
+footer .mail:hover{color:var(--blue)}
+@media(max-width:780px){footer .reach{padding:20px 0 8px;flex-wrap:wrap}}
