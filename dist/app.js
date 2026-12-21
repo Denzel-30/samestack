@@ -391,11 +391,13 @@ function intro(){
  Motion.animate('.lead > *',{opacity:[0,1],y:[22,0]},{duration:.76,ease:[.16,1,.3,1],delay:Motion.stagger(.085)});
 }
 if(!quiet){gsap.set('.lead > *',{opacity:0});if(scrollY<40){flightState.enter=0;renderFlight()}}
-// Loader: on load, fade it out if it had time to appear (slow loads), otherwise just drop it; then play the hero intro.
+// Loader: once the page has loaded and the mark has fully stacked in (about 1.1s from first paint), fade it out
+// and play the hero intro. Slow connections keep looping until load.
 {const loader=$('#loader');let gone=false;
  const leave=()=>{if(gone)return;gone=true;
-  if(!loader||getComputedStyle(loader).opacity<.05){loader?.remove();return intro()}
-  gsap.set(loader,{animation:'none',opacity:1});gsap.to(loader,{opacity:0,duration:.4,ease:'power2.out',onComplete:()=>loader.remove()});gsap.delayedCall(.15,intro)};
+  if(!loader)return intro();
+  gsap.delayedCall(Math.max(0,1.1-performance.now()/1000),()=>{
+   gsap.set(loader,{animation:'none',opacity:1});gsap.to(loader,{opacity:0,duration:.45,ease:'power2.out',onComplete:()=>loader.remove()});gsap.delayedCall(.15,intro)})};
  document.readyState==='complete'?leave():addEventListener('load',leave,{once:true})}
 $('#motion').onclick=()=>{quiet=!quiet;setup()};
 desktop.addEventListener('change',setup);
