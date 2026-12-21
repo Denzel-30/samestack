@@ -223,30 +223,75 @@ $('.watch').onclick=()=>{demoPaused=false;setTimeout(()=>choose(current,true),55
 all('details').forEach(d=>d.addEventListener('toggle',()=>{
  if(d.open&&!quiet)Motion.animate(d.querySelector('p'),{opacity:[0,1],y:[-7,0]},{duration:.32})
 }));
-function diagrams(){
- // A contour map, an assembly of planes, and an orbital network.
- all('.wire').forEach((w,k)=>{
-  let svg='<svg viewBox="0 0 300 200" fill="none" aria-hidden="true">',pi=Math.PI;
-  const line=(d,col='#003d43',opacity=.65,width=.9)=>svg+='<path d="'+d+'" stroke="'+col+'" opacity="'+opacity+'" stroke-width="'+width+'"/>';
-  const point=(x,y,r=4)=>svg+='<circle cx="'+x+'" cy="'+y+'" fill="#ff6200" r="'+r+'"/>';
-  for(let i=0;i<26;i++){
-   let d='',t=i/25;
-   for(let j=0;j<=80;j++){
-    let u=j/80,x,y;
-    if(k===0){x=8+u*212+76*t;y=102+83*t-56*u-62*Math.exp(-((u-.7+.34*t)**2)*25)+12*Math.sin(t*6+u*6)}
-    if(k===1){let f=j/20,g=Math.floor(f)%4;let a=[0,1,0,-1],v=f%1;x=150+112*((1-v)*a[g]+v*a[(g+1)%4]);y=61+80*t+49*((1-v)*a[(g+1)%4]+v*a[(g+2)%4])}
-    if(k===2){let a=u*2*pi,b=t*pi;x=150+85*Math.cos(a)*Math.cos(b)-26*Math.sin(a)*Math.sin(b);y=100+85*Math.cos(a)*Math.sin(b)+26*Math.sin(a)*Math.cos(b)}
-    d+=(j?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)
-   }
-   line(d,i===9?'#ff6200':'#007f82',i===9?1:.22+.56*t,i===9?1.7:.85)
-  }
-  if(k===0){line('M114 106V26','#003d43');point(114,26);point(114,106,2)}
-  if(k===1){line('M150 110V190M38 61V141M262 61V141','#00b8b8');point(150,139)}
-  if(k===2){point(150,100,8);point(231,73,4)}
-  w.innerHTML=svg+'</svg>'
- })
+// How it works: three small scenes that each loop one idea.
+const svgEl='<svg viewBox="0 0 320 200" aria-hidden="true">',
+ nodeSvg=(x,y,ic,c='')=>'<g class="pnode '+c+'" transform="translate('+x+' '+y+')"><rect x="-13" y="-13" width="26" height="26" rx="7"/><use href="#i-'+ic+'" x="-7" y="-7" width="14" height="14"/></g>',
+ pill=(x,y,t,c)=>{const w=t.length*6.1+16;return '<g class="ppill '+c+'" transform="translate('+x+' '+y+')"><rect x="'+(-w/2)+'" y="-9" width="'+w+'" height="18" rx="9"/><text y="3.3" text-anchor="middle">'+t+'</text></g>'};
+const pIcons=['mail','user-check','file-text','calendar','send'];
+const mapNodes=[[36,150],[100,62],[168,128],[226,52],[286,140]];
+const testX=[36,98.5,161,223.5,286];
+function processScenes(){
+ const sc=all('.phase .pscene');
+ sc[0].innerHTML=svgEl+'<g transform="translate(0 12)"><path class="messy" d="M36 150C62 40 150 196 100 62C72 8 214 62 168 128C140 188 256 168 226 52C214 6 306 46 286 140"/>'+
+  '<circle class="pring" cx="168" cy="128" r="19"/>'+mapNodes.map(([x,y],k)=>nodeSvg(x,y,pIcons[k],k===2?'person':'')).join('')+
+  pill(100,34,'waits 2 days','stall')+pill(226,24,'waits 4 hours','stall')+pill(168,160,'needs a person','who')+'<circle class="tracer" r="4.5"/></g></svg>';
+ sc[1].innerHTML=svgEl+'<line class="proute" x1="36" y1="84" x2="286" y2="84"/><path class="plane" d="M161 98V136H190"/>'+testX.map((x,k)=>nodeSvg(x,84,pIcons[k])).join('')+
+  pill(36,84,'Normal','case')+pill(36,84,'Missing info','case')+pill(36,84,'Duplicate','case dup')+
+  '<text class="ptally" x="160" y="182" text-anchor="middle">0 of 3 cases run</text></svg>';
+ sc[2].innerHTML=svgEl+'<rect class="ppanel" x="34" y="20" width="252" height="160" rx="14"/><text class="ptitle" x="52" y="46">Lead routing</text><text class="pstate" x="52" y="62">Paused</text>'+
+  '<g class="toggle" transform="translate(234 34)"><rect width="36" height="20" rx="10"/><circle cx="10" cy="10" r="7"/></g>'+
+  '<line class="mini" x1="58" y1="100" x2="262" y2="100"/>'+[58,109,160,211,262].map(x=>'<circle class="mdot" cx="'+x+'" cy="100" r="4"/>').join('')+
+  [0,1,2].map(()=>'<circle class="pulse" cx="58" cy="100" r="3.5"/>').join('')+
+  '<text class="plabel" x="52" y="140">Runs today</text><text class="pcount" x="52" y="164">0</text>'+
+  '<g class="team"><circle cx="230" cy="156" r="10"/><text x="230" y="159" text-anchor="middle">MA</text><circle cx="247" cy="156" r="10"/><text x="247" y="159" text-anchor="middle">JL</text></g><text class="plabel" x="262" y="140" text-anchor="end">Owned by your team</text>'+
+  '<path class="pcursor" d="M0 0L0 15L4 11L7 18L10 17L7 10L12 10Z"/></svg>';
 }
-diagrams();
+processScenes();
+// Final (static) state, used for reduced motion and as the end of each loop.
+function processStatic(){
+ const sc=all('.phase .pscene');
+ gsap.set(sc[0].querySelectorAll('.ppill'),{autoAlpha:1,scale:1});gsap.set(sc[0].querySelector('.tracer'),{autoAlpha:0});
+ const c=sc[1].querySelectorAll('.case');gsap.set(c[0],{x:262,y:54});gsap.set(c[1],{x:258,y:114});gsap.set(c[2],{x:226,y:136,autoAlpha:1});c[2].classList.add('held');
+ sc[1].querySelector('.ptally').textContent='2 passed · 1 held for review';
+ sc[2].classList.add('is-live');sc[2].querySelector('.pstate').textContent='Live';sc[2].querySelector('.pcount').textContent='27';gsap.set(sc[2].querySelector('.toggle circle'),{attr:{cx:26}});gsap.set(sc[2].querySelector('.pcursor'),{autoAlpha:0});gsap.set(sc[2].querySelectorAll('.pulse'),{autoAlpha:0});
+}
+function processLoops(){
+ const sc=all('.phase .pscene'),loops=[];
+ // 1: a tracer wanders the current process and stalls where work waits.
+ {const s=sc[0],path=s.querySelector('.messy'),dot=s.querySelector('.tracer'),pills=s.querySelectorAll('.ppill'),ring=s.querySelector('.pring'),L=path.getTotalLength();
+  const at=[0,0,0,0,0];for(let l=0;l<=L;l+=2){const p=path.getPointAtLength(l);mapNodes.forEach(([x,y],k)=>{if(Math.hypot(p.x-x,p.y-y)<Math.hypot(...(()=>{const q=path.getPointAtLength(at[k]);return [q.x-x,q.y-y]})()))at[k]=l})}
+  const o={l:0},move=()=>{const p=path.getPointAtLength(o.l);gsap.set(dot,{attr:{cx:p.x,cy:p.y}})};
+  const tl=gsap.timeline({repeat:-1,paused:true}).set(pills,{autoAlpha:0,scale:.6,transformOrigin:'50% 50%'}).set(o,{l:0,onComplete:move}).set(ring,{opacity:0}).to(dot,{autoAlpha:1,duration:.2});
+  [[1,0],[2,2],[3,1],[4,-1]].forEach(([k,p])=>{tl.to(o,{l:at[k],duration:1.1,ease:'sine.inOut',onUpdate:move});
+   if(p>=0)tl.to(pills[p],{autoAlpha:1,scale:1,duration:.35,ease:'back.out(2.4)'}).to(p===2?ring:pills[p],p===2?{opacity:1,scale:1.15,transformOrigin:'50% 50%',duration:.4,yoyo:true,repeat:1}:{scale:1.08,duration:.25,yoyo:true,repeat:1},'<').to({},{duration:.5})});
+  tl.to({},{duration:1.4}).to([dot,...pills],{autoAlpha:0,duration:.35});loops.push(tl)}
+ // 2: test cases run the clean route; the duplicate is caught and held.
+ {const s=sc[1],c=s.querySelectorAll('.case'),tally=s.querySelector('.ptally'),lane=s.querySelector('.plane');
+  const tl=gsap.timeline({repeat:-1,paused:true}).set(c,{x:36,y:84,autoAlpha:0}).call(()=>{c[2].classList.remove('held');tally.textContent='0 of 3 cases run'}).set(lane,{strokeDashoffset:1});
+  tl.to(c[0],{autoAlpha:1,duration:.2}).to(c[0],{x:262,duration:1.5,ease:'power1.inOut'}).to(c[0],{y:54,duration:.3,ease:'back.out(2)'}).call(()=>tally.textContent='1 of 3 · passed');
+  tl.to(c[1],{autoAlpha:1,duration:.2}).to(c[1],{x:98.5,duration:.55,ease:'power1.in'}).to(c[1],{scale:1.1,duration:.15,yoyo:true,repeat:1,transformOrigin:'50% 50%'}).to(c[1],{x:258,duration:1,ease:'power1.out'}).to(c[1],{y:114,duration:.3,ease:'back.out(2)'}).call(()=>tally.textContent='2 of 3 · passed');
+  tl.to(c[2],{autoAlpha:1,duration:.2}).to(c[2],{x:161,duration:.9,ease:'power1.inOut'}).to(c[2],{x:'+=4',duration:.05,repeat:5,yoyo:true}).call(()=>c[2].classList.add('held'))
+   .to(lane,{strokeDashoffset:0,duration:.4}).to(c[2],{y:136,x:226,duration:.6,ease:'power2.inOut'}).call(()=>tally.textContent='2 passed · 1 held for review');
+  tl.to({},{duration:1.8}).to(c,{autoAlpha:0,duration:.35});loops.push(tl)}
+ // 3: your team flips it live and runs tick up.
+ {const s=sc[2],cur=s.querySelector('.pcursor'),knob=s.querySelector('.toggle circle'),state=s.querySelector('.pstate'),n=s.querySelector('.pcount'),pulses=s.querySelectorAll('.pulse'),k={v:0};
+  const tl=gsap.timeline({repeat:-1,paused:true}).call(()=>{s.classList.remove('is-live');state.textContent='Paused';n.textContent='0'}).set(knob,{attr:{cx:10}}).set(pulses,{autoAlpha:0,attr:{cx:58}}).set(k,{v:0}).set(cur,{x:150,y:178,autoAlpha:1})
+   .to(cur,{x:248,y:42,duration:.9,ease:'power2.inOut'},'+=.3').to(cur,{scale:.82,duration:.1,yoyo:true,repeat:1,transformOrigin:'0 0'})
+   .call(()=>{s.classList.add('is-live');state.textContent='Live'}).to(knob,{attr:{cx:26},duration:.25,ease:'power2.out'},'<')
+   .to(cur,{x:300,y:200,autoAlpha:0,duration:.6,ease:'power2.in'},'+=.2')
+   .to(pulses,{autoAlpha:1,duration:.1,stagger:.45},'<').to(pulses,{attr:{cx:262},duration:1.3,ease:'none',stagger:{each:.45,repeat:2}},'<')
+   .to(k,{v:27,duration:3.2,ease:'power1.out',onUpdate:()=>n.textContent=Math.round(k.v)},'<')
+   .to(pulses,{autoAlpha:0,duration:.2}).to({},{duration:1.4});loops.push(tl)}
+ return loops
+}
+let pLoops=[],pObs;
+function processSetup(){
+ pLoops.forEach(t=>t.kill());pObs?.disconnect();processScenes();
+ if(quiet){processStatic();return}
+ pLoops=processLoops();
+ pObs=new IntersectionObserver(es=>es.forEach(e=>{const t=pLoops[[...all('.phase .pscene')].indexOf(e.target)];e.isIntersecting?t.play():t.pause()}),{threshold:.3});
+ all('.phase .pscene').forEach(el=>pObs.observe(el));
+}
 const sparks=$('#sparks');
 for(let i=0;i<34;i++){let el=document.createElement('i');el.style.left=20+Math.random()*67+'%';el.style.top=14+Math.random()*72+'%';sparks.append(el)}
 let animations;
@@ -258,6 +303,7 @@ function setup(){
  $('#motion').innerHTML=icon(quiet?'play':'pause');$('#motion').setAttribute('aria-label',quiet?'Enable animations':'Pause animations');
  sparks.hidden=quiet;
  resetFlight();
+ processSetup();
  if(!quiet)animations=gsap.context(()=>{
   gsap.fromTo('#sparks i',{opacity:0},{opacity:'random(.25,.9)',x:'random(22,90)',y:'random(-65,10)',repeat:-1,yoyo:true,duration:'random(1.5,3.3)',stagger:{each:.08,from:'random'}});
   gsap.fromTo(flightState,{position:0},{position:1,ease:'none',onUpdate:renderFlight,scrollTrigger:{
@@ -269,10 +315,10 @@ function setup(){
    // Pinned on desktop: each third of the scroll shows one service.
    ScrollTrigger.create({trigger:stackArea,start:'top top',end:()=>'+='+(stackArea.offsetHeight-pin.offsetHeight),onUpdate:self=>selectLayer(Math.min(2,Math.floor(self.progress*3)))});
   }
-  all('.wire svg').forEach((svg,i)=>{
-   gsap.from(svg.querySelectorAll('path'),{opacity:0,y:26,stagger:.018,duration:.65,scrollTrigger:{trigger:svg,start:'top 95%',end:'bottom 75%',scrub:.5}});
-   gsap.to(svg,{rotation:i===2?360:0,y:i===2?0:-8,repeat:-1,yoyo:i!==2,ease:i===2?'none':'sine.inOut',duration:i===2?42:3+i})
-  })
+  // The route between phases fills as you scroll; each marker lights when reached.
+  const marks=all('.phase .mark b'),rails=all('.phase .rail i'),flat=matchMedia('(max-width:900px)').matches,ptl=gsap.timeline({scrollTrigger:{trigger:'.phases',start:'top 75%',end:flat?'bottom 70%':'top 25%',scrub:.6}});
+  marks.forEach((m,k)=>{ptl.to(m,{backgroundColor:'#003D43',color:'#FFF5E8',borderColor:'#003D43',duration:.15});if(rails[k])ptl.fromTo(rails[k],flat?{scaleY:0}:{scaleX:0},flat?{scaleY:1,duration:1,ease:'none'}:{scaleX:1,duration:1,ease:'none'})});
+  gsap.from('.phase',{opacity:0,y:40,stagger:.12,duration:.8,ease:'power3.out',scrollTrigger:{trigger:'.phases',start:'top 82%'}});
  });
  ScrollTrigger.refresh()
 }
