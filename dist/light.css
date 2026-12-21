@@ -1,0 +1,61 @@
+/* All UI surfaces and contrast variants derive from the Kingfisher kit. */
+html{
+ color-scheme:light;
+ --ink:var(--samestack-deep-petrol);
+ --paper:var(--samestack-warm-ivory);
+ --teal:var(--samestack-tropical-teal);
+ --blue:var(--samestack-ocean-blue);
+ --hot:var(--samestack-kingfisher-orange);
+ --cyan:color-mix(in srgb,var(--ink) 56%,var(--teal));
+ --dim:color-mix(in srgb,var(--ink) 76%,var(--paper));
+ --line:color-mix(in srgb,var(--ink) 18%,transparent);
+ --panel:color-mix(in srgb,var(--ink) 4%,var(--paper));
+ --tint:color-mix(in srgb,var(--teal) 10%,var(--paper));
+ --mist:color-mix(in srgb,var(--teal) 16%,transparent);
+ --shadow:color-mix(in srgb,var(--ink) 12%,transparent);
+ --depth:color-mix(in srgb,var(--ink) 32%,transparent);
+ background:var(--paper)
+}
+::selection{background:var(--blue);color:var(--paper)}
+nav,footer div,.services button:hover,.services button[aria-expanded=true]{color:var(--ink)}
+nav a:hover,footer a:hover,.watch:hover,.controls a:hover,.outline:hover,.controls button:hover{color:var(--blue)}
+.outline,.watch i,.controls button,.controls i{border-color:var(--depth);background:color-mix(in srgb,var(--paper) 80%,transparent)}
+.outline:hover,.controls button:hover{border-color:var(--blue)}
+.primary{background:var(--ink);color:var(--paper);box-shadow:0 6px 16px var(--shadow)}
+.primary:hover{background:var(--blue);box-shadow:0 8px 26px var(--shadow)}
+.intro,.intro .scene{background:var(--paper)}
+#portrait{mix-blend-mode:normal;filter:drop-shadow(0 10px 20px var(--shadow)) drop-shadow(0 0 12px var(--mist))}
+#portrait img{clip-path:url(#silhouette)}
+#halo{background:radial-gradient(ellipse 47% 57% at 85% 52%,var(--mist),transparent)}
+#wake{mix-blend-mode:multiply}
+#sparks i{color:var(--teal)}
+#sparks i:nth-child(3n){color:var(--hot)}
+.intro .scene:after{background:linear-gradient(0deg,var(--paper),transparent 11%,transparent 87%,var(--paper) 106%)}
+.kicker,.lead p,.belt .micro,.brand,.services button,#choices button,.node small,.consolehead,.readout{color:var(--dim)}
+.kicker:before{background:repeating-linear-gradient(to right,var(--teal) 0 3px,transparent 3px 7px)}
+h1 span+span,h2 span{background-image:linear-gradient(112deg,var(--cyan) 5%,color-mix(in srgb,var(--teal) 66%,var(--ink)) 55%,var(--blue))}
+#services{background:radial-gradient(ellipse closest-side at 72% 50%,var(--mist),transparent)}
+.model:before{background:radial-gradient(ellipse,var(--mist),transparent 68%)}
+.grid{background-image:radial-gradient(var(--depth) .8px,transparent 1.15px)}
+.rings,.rings:before,.rings:after{border-color:var(--line)}
+.bars{background:var(--line)}
+#choices{background:var(--panel)}
+#choices button[aria-pressed=true]{background:var(--ink);color:var(--paper);box-shadow:0 3px 7px var(--shadow)}
+.console{background:radial-gradient(ellipse at 50% 35%,var(--tint),transparent 70%),var(--paper);border-color:var(--line);box-shadow:0 14px 44px var(--shadow)}
+.transport{background:var(--panel)}
+.node i{background:linear-gradient(155deg,var(--paper) 22%,var(--tint));border-color:var(--line);box-shadow:0 6px var(--panel),0 7px var(--depth),0 12px 26px var(--shadow)}
+.node.done i{background:var(--ink);color:var(--paper);border-color:var(--ink);box-shadow:0 6px var(--cyan),0 7px var(--teal),0 6px 34px var(--mist)}
+.node:not(:last-child):after{background-image:repeating-linear-gradient(to right,var(--depth) 0 4px,transparent 4px 8px)}
+.signal:after{background:var(--hot);box-shadow:0 0 12px var(--hot)}
+#process,dialog{background:var(--panel)}
+.closing{background:var(--paper);isolation:isolate;position:relative;overflow:hidden}
+.closing:before{content:"";position:absolute;z-index:-1;inset:0;background:url(feathers.png) center 64%/cover;filter:invert(1) hue-rotate(180deg);mix-blend-mode:multiply;opacity:.84;mask-image:linear-gradient(105deg,transparent 0%,#000 78%)}
+dialog,input,textarea,select{border-color:var(--depth)}
+input,textarea,select{background:var(--paper)}
+dialog::backdrop{background:color-mix(in srgb,var(--ink) 56%,transparent)}
+@media(max-width:780px){
+ nav{background:var(--paper);box-shadow:0 5px 26px var(--shadow)}
+ #halo{background:radial-gradient(ellipse 81% 34% at 68% 32%,var(--mist),transparent)}
+ .node:not(:last-child):after{background-image:repeating-linear-gradient(to bottom,var(--depth) 0 4px,transparent 4px 8px)}
+ .intro .scene:after{background:linear-gradient(var(--paper),transparent 14%)}
+}
