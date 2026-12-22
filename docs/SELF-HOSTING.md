@@ -41,7 +41,41 @@ server {
 
 Point an `A` record for `samestack.io` and `www` at the server's IP. Add HTTPS with `sudo certbot --nginx -d samestack.io -d www.samestack.io`.
 
-## 3. After every change
+## 3. Domain registered at Squarespace: DNS steps
+
+### For Option A (Cloudflare Workers): move the nameservers to Cloudflare
+
+Workers custom domains need Cloudflare to run the domain's DNS. Squarespace cannot just point a record at the Worker.
+
+In Cloudflare, first:
+
+1. Add the domain (for example `samestack.io`) on the Free plan.
+2. Check the DNS records Cloudflare imported. The email records must be there: `MX`, plus `TXT` for SPF, DKIM and DMARC. If any are missing, add them now, or `hello@samestack.io` stops receiving mail after the switch.
+3. Note the 2 nameservers Cloudflare assigns, like `xxx.ns.cloudflare.com`. They are different for each account.
+
+Then in Squarespace (Domains, the domain, DNS settings):
+
+1. Turn DNSSEC off if it is on. If it stays on, the domain can stop loading after the switch.
+2. Under **Domain nameservers**, choose **Use custom nameservers**.
+3. Remove the Squarespace nameservers and enter the 2 Cloudflare ones.
+4. Save. The switch usually takes a few hours and can take up to 48.
+
+When Cloudflare shows the domain as "Active", add the `routes` from Option A to `wrangler.jsonc` and run `npx wrangler deploy`.
+
+### For Option B (Netlify or Vercel): keep DNS at Squarespace
+
+If the domain is connected to a Squarespace website, remove its existing `A` and `CNAME` records for `@` and `www` first. Then add the records the host shows. At the time of writing they are:
+
+| Host | Type | Name | Value |
+|---|---|---|---|
+| Netlify | `A` | `@` | `75.2.60.5` |
+| Netlify | `CNAME` | `www` | `<site>.netlify.app` |
+| Vercel | `A` | `@` | `76.76.21.21` |
+| Vercel | `CNAME` | `www` | `cname.vercel-dns.com` |
+
+These values can change: use the ones in the host's dashboard if they differ.
+
+## 4. After every change
 
 Before deploying CSS or JS changes, bump the `?v=` number on the `<link>` and `<script>` tags in `dist/index.html`, so phones do not mix cached old files with new ones.
 
